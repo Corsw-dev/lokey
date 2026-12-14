@@ -33,7 +33,7 @@ export function Room({ title, tracks, note, back, editor }: Props) {
         <>
           {/* The header truncates a long name on a phone; here it is in full. */}
           <span className="mb-0.5 block font-sans text-body-sm font-medium text-ink-1 lg:hidden">{title}</span>
-          {note && <span>{note} · </span>}
+          {note && `${note} · `}
           {tracks.length} tracks
         </>
       }

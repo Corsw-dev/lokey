@@ -120,7 +120,7 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
           aria-label="Queue"
           className="flex min-h-0 flex-col lg:col-span-full lg:row-start-3 lg:max-xl:w-full lg:max-xl:max-w-2xl lg:max-xl:justify-self-center xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:overflow-hidden xl:border-l xl:border-hairline xl:pt-[216px]"
         >
-          <p className="num flex min-h-9 items-center px-4 py-2 text-caption text-ink-3">{railTitle}</p>
+          <p className="num flex min-h-9 flex-col justify-center px-4 py-2 text-caption text-ink-3">{railTitle}</p>
           <TrackList tracks={tracks} index={index} playing={playing} onPick={pick} />
         </aside>
       </main>

@@ -37,8 +37,9 @@ pnpm typecheck && pnpm lint && pnpm build
 
 ## Design
 
-[`DESIGN.md`](DESIGN.md) is the design system ("Setlist": Night and Day, one
-Cue Amber accent, groove lines, the hook strip). Its section 11 tokens are the
+[`DESIGN.md`](DESIGN.md) is the design system ("Setlist" v2: Night and Day,
+Cue Amber for actions, Pitch Green for playback state and data, compact rows,
+groove lines, the hook strip). Its section 11 tokens are the
 ones `app/globals.css` uses, byte for byte. After any colour change:
 
 ```bash
