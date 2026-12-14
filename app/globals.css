@@ -537,6 +537,12 @@ input[type="range"].seek {
   .bg-video { display: none; }
 }
 
+/* Reduced motion: the wave over the video is off altogether, not a still line.
+   (Below lg it is a strip with nothing under it, and keeps a calm resting line.) */
+@media (prefers-reduced-motion: reduce) and (min-width: 1024px) {
+  [data-wave] { opacity: 0 !important; }
+}
+
 /* ─── Scenery (Forecast only) ─────────────────────────────────────────────────
    The weather footage is the product on /forecast, so it keeps a gradient base
    (what you see while the video buffers, or when it is off) and a media fade.

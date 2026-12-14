@@ -16,18 +16,28 @@ import { seedFrom, waveAt } from "@/lib/wave";
  *  title bar and the controls, and takes no pointer events. See README
  *  "Playback compliance" and DESIGN.md §8.
  *
+ *  Over the video it only exists while a track plays: paused, it fades out
+ *  (opacity, by the caller's classes) and nothing is drawn at all, because a
+ *  flat line across a paused picture reads as a glitch. Under reduced motion it
+ *  stays off. Below `lg` it is a strip under the video, with no picture beneath
+ *  it, so there it keeps a calm resting line when paused and under reduced
+ *  motion.
+ *
  *  Cost: 30fps cap, DPR capped at 2, and the loop stops when nothing is
- *  playing, when the tab is hidden, and under reduced motion (one static,
- *  gentle line is drawn instead). */
+ *  playing and when the tab is hidden. */
 
 const FPS = 30;
 const FRAME_MS = 1000 / FPS;
 /** How long the height takes to ease toward its target, in seconds. */
 const EASE_S = 0.35;
-/** Reduced motion: one still line at this fraction of full height. */
+/** Reduced motion, in the strip: one still line at this fraction of full height. */
 const STILL_AMP = 0.3;
 /** Fraction of the canvas height a full-amplitude line may reach above or below centre. */
-const REACH = 0.3;
+const REACH = 0.24;
+/** Over the video the lines are a little translucent, so faces and text stay readable. */
+const OVER_VIDEO = 0.82;
+/** From here up the wave is an overlay on the video; below it, a strip with nothing under it. */
+const OVERLAY_QUERY = "(min-width: 1024px)";
 
 type Colors = { ink: string; under: string; green: string; amber: string };
 
@@ -56,6 +66,7 @@ function paint(
   amp: number,
   c: Colors,
   hook: boolean,
+  veil: number,
 ) {
   ctx.clearRect(0, 0, w, h);
   if (w <= 0 || h <= 0) return;
@@ -63,8 +74,8 @@ function paint(
   const reach = h * REACH;
   const step = Math.max(2, Math.round(w / 320));
   const lines = [
-    { k: 0, color: c.ink, alpha: 0.5, gain: 0.7 },
-    { k: 1, color: c.ink, alpha: 0.95, gain: 1 },
+    { k: 0, color: c.ink, alpha: 0.4, gain: 0.7 },
+    { k: 1, color: c.ink, alpha: 0.85, gain: 1 },
     { k: 2, color: c.green, alpha: 1, gain: 0.85 },
     ...(hook ? [{ k: 3, color: c.amber, alpha: 1, gain: 1.1 }] : []),
   ];
@@ -80,13 +91,13 @@ function paint(
       if (x === 0) ctx.moveTo(px, y);
       else ctx.lineTo(px, y);
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.7 * veil;
     ctx.strokeStyle = c.under;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.globalAlpha = line.alpha;
+    ctx.globalAlpha = line.alpha * veil;
     ctx.strokeStyle = line.color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -120,6 +131,7 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
     };
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const overlay = window.matchMedia(OVERLAY_QUERY);
     let raf = 0;
     let last = 0;
     let t = 0;
@@ -127,7 +139,8 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
     let w = 0;
     let h = 0;
 
-    const draw = (a: number) => paint(ctx, w, h, t, live.current.seed, a, colors, live.current.hook);
+    const draw = (a: number) =>
+      paint(ctx, w, h, t, live.current.seed, a, colors, live.current.hook, overlay.matches ? OVER_VIDEO : 1);
 
     function size() {
       const box = el!.getBoundingClientRect();
@@ -153,16 +166,23 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
 
       if (!live.current.playing && amp < 0.003) {
         amp = 0;
-        draw(0);
-        return; // flat, and the loop stops
+        rest();
+        return; // settled, and the loop stops
       }
       draw(amp);
       raf = requestAnimationFrame(frame);
     }
 
     function rest() {
-      // Not looping: one still frame. Gentle line under reduced motion, flat otherwise.
-      draw(reduced.matches ? STILL_AMP : amp < 0.003 ? 0 : amp);
+      // Not looping. Over the video: nothing at all while paused or under reduced
+      // motion (the canvas is faded out, and there is nothing under it to read as
+      // a glitch). In the strip: a calm resting line.
+      const idle = !live.current.playing && amp < 0.003;
+      if (overlay.matches && (reduced.matches || idle)) {
+        ctx!.clearRect(0, 0, w, h);
+        return;
+      }
+      draw(reduced.matches ? STILL_AMP : idle ? 0 : amp);
     }
 
     function start() {
@@ -185,6 +205,7 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
       stop();
       start();
     };
+    const onLayout = () => rest();
     const resize = new ResizeObserver(() => {
       size();
       if (!raf) rest();
@@ -194,6 +215,7 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
     resize.observe(el);
     document.addEventListener("visibilitychange", onVisibility);
     reduced.addEventListener("change", onMotion);
+    overlay.addEventListener("change", onLayout);
     kick.current = start;
     start();
 
@@ -202,6 +224,7 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
       resize.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       reduced.removeEventListener("change", onMotion);
+      overlay.removeEventListener("change", onLayout);
       kick.current = () => {};
     };
   }, []);
@@ -211,6 +234,7 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
       ref={canvas}
       aria-hidden="true"
       data-wave
+      data-playing={playing}
       className={`dark pointer-events-none block w-full ${className}`}
     />
   );
