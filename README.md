@@ -12,6 +12,8 @@ Two rooms, two players, one of them audible.
   share code, send it on. No sign-up, no accounts. Unlisted unless you tick
   *Show in Global*.
 - **`/global`** — playlists people chose to list. Opt-in per playlist, noindex.
+- **`GET /api/peak?v=<id>`** — auto-pick: a song's most-replayed moment as
+  `{start, end}` seconds, or `{none: true}`. See [Auto-pick](#auto-pick).
 
 Audio comes from the YouTube IFrame API. **Every player is visible on purpose
 and must stay that way** — there are two, see "Two decks" and the compliance
@@ -254,6 +256,67 @@ hand-written `label`/`by` fields are ours and unaffected; the verbatim `title`
 and `artist` fields are the exposure. Options are to drop the verbatim fields
 and keep only the hand-written ones, or to accept it for a fixed catalogue of
 52 videos. Not yet decided.
+
+## Auto-pick
+
+Finds a song's "most replayed" moment and turns it into a hook window
+(`lib/peak.ts`, `app/api/peak/route.ts`, client side `lib/autoCue.ts`).
+
+- **What it reads.** The *Most replayed* heatmap: 100 buckets of replay
+  intensity, embedded as JSON in the public watch page. Not in the Data API or
+  the IFrame API. The route fetches exactly `https://www.youtube.com/watch?v=<id>`
+  (id checked against the 11-character pattern first, fixed host, 4 s timeout,
+  redirects not followed) and reads `ytInitialData` (heatmap) and
+  `ytInitialPlayerResponse` (length, live flags) out of it.
+- **Unofficial, best effort.** This is scraping, it is against YouTube's terms,
+  and the page layout changes without notice (it already serves two different
+  embeddings of the data). The owner accepted that risk on 2026-12-14. No proxy
+  rotation, cookies or header tricks: an ordinary desktop User-Agent and
+  `Accept-Language`, nothing else.
+- **Fail soft.** Any problem (no heatmap, a live stream, a changed page, a
+  timeout, a 429) answers `200 {"none": true}`, and the song plays from the
+  start. Never an error body, never an error in the UI.
+- **The pick.** The raw heatmap only falls (people drop off), so its highest
+  window is always the opening. The pick therefore looks for where the curve
+  rises *above its own trend*: skip the first 5 s (everyone starts there),
+  estimate the trend with a morphological opening (a running minimum then
+  maximum over about a quarter of the song, which follows any slow fall exactly
+  and removes anything narrower, such as a chorus), slide a window of
+  `min(45 s, 40% of the song)` over the buckets and keep the one with the highest
+  *score / trend* (ratio of sums). Add a 2 s lead-in, clamp to the song's end
+  minus 2 s, round to whole seconds, refuse anything under 15 s. If the best
+  window runs less than **10% above trend** there is no hook and the answer is
+  `none`: a pure decay or a flat curve plays from the start rather than from a
+  guess. 1.10 sits under the three real peaks measured (1.15 to 1.20) and above
+  the noise of a flat curve at 3% bucket noise (95th percentile 1.09). Known
+  limits: a bump flush against the first usable bucket reads as the decay's
+  shoulder, and a very noisy (thinly watched) song can still yield a weak pick.
+  Rick Astley moved from 4-51 s (verse) to 37-84 s (first chorus); YouTube's own
+  "Most replayed" labels were deliberately not used, they gave 0-6 s there.
+- **15-minute cap.** Anything over 900 s is `none`: DJ sets and mixes are never
+  auto-cut.
+- **Hand-set cues always win.** Call `fetchAutoCue` only for a track that has no
+  `start`/`end` of its own.
+- **Caching is the whole design on Hobby**, because every uncached request is a
+  function run and a 1.5 MB fetch. CDN (`Vercel-CDN-Cache-Control`): 30 days
+  plus a day of stale-while-revalidate for a hook, 1 day for `none`, 1 hour when
+  YouTube itself failed or answered non-200. Browser (`localStorage`,
+  `lokey:peak:<id>`): 7 days for a hook, 1 day for `none`, failures not kept;
+  at most 2 requests at once and one per id. No database, no cron, no polling.
+  The 30 days echoes the clock above, though this data is scraped, not from an
+  API.
+- **Abuse.** Distinct ids bypass the CDN cache, so a flood of random ids is a
+  flood of function runs and YouTube fetches. Only a Firewall rate limit stops
+  that, and Hobby's one rule is already spent on `POST /api/playlists` (setup
+  step 6): widen it to cover `/api/peak`, or accept the exposure.
+
+Check the cache on a Vercel preview, not locally (see the CPU rules):
+
+```bash
+vercel curl "/api/peak?v=uWRlisQu4fo" --deployment <preview-url> -- -s -D - -o /dev/null | grep -i -E "x-vercel-cache|cache-control"
+```
+
+First request `MISS`, second `HIT`.
 
 ## Database — one-time setup
 
