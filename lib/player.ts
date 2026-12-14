@@ -7,6 +7,49 @@ export function fmt(seconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+/** A hook: where to start and where to cut, in whole seconds. Either may be
+ *  absent. `Track` carries one, so a `Track` passes as a `Cue` as it is. */
+export type Cue = { start?: number; end?: number };
+
+export function hasCue(cue: Cue): boolean {
+  return cue.start !== undefined || cue.end !== undefined;
+}
+
+/** The stretch of the video that plays, in the video's own seconds.
+ *
+ *  Hooks off or no cue is the whole video. Otherwise `end` is clamped to the
+ *  duration and `start` is kept a second below `end`, so a stale cue on a
+ *  re-uploaded, shorter video degrades to its last second rather than
+ *  breaking. `end` is 0 while the duration is still unknown and the cue has
+ *  none of its own — callers treat `end <= start` as "length not known yet". */
+export function playWindow(
+  cue: Cue,
+  hook: boolean,
+  duration: number,
+): { start: number; end: number; cued: boolean } {
+  const known = Number.isFinite(duration) && duration > 0;
+  if (!hook || !hasCue(cue)) return { start: 0, end: known ? duration : 0, cued: false };
+
+  const end = Math.min(cue.end ?? Infinity, known ? duration : Infinity);
+  if (!Number.isFinite(end)) return { start: cue.start ?? 0, end: 0, cued: true };
+  return { start: Math.max(0, Math.min(cue.start ?? 0, end - 1)), end, cued: true };
+}
+
+/** "1:12" or "72" to seconds. Null for anything else: no fractions, no signs,
+ *  no "1:5" (is that 1:05 or 1:50?), no seconds field past 59. */
+export function parseClock(text: string): number | null {
+  const m = /^(?:(\d+):([0-5]\d)|(\d+))$/.exec(text.trim());
+  if (!m) return null;
+  const n = m[3] !== undefined ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2]);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/** "1:12 to 1:52" for the editor, or null when there is no cue. */
+export function fmtWindow(cue: Cue): string | null {
+  if (!hasCue(cue)) return null;
+  return `${fmt(cue.start ?? 0)} to ${cue.end === undefined ? "end" : fmt(cue.end)}`;
+}
+
 /** Wrap an index by `dir` steps. Empty list stays at 0 instead of going NaN. */
 export function step(index: number, length: number, dir: number): number {
   if (length <= 0) return 0;
