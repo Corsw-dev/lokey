@@ -297,32 +297,59 @@ test("leave point is the hook's end", (ctx) => {
 
 test("leave point is duration - 1.5 with no cue, or with hooks off", (ctx) => {
   const r = setup(ctx);
+  r.players[0].duration = 180.4; // a real, fractional length
   r.steady();
-  r.players[0].time = 178.4;
+  r.players[0].time = 178.8;
   r.tick(TICK_MS);
   assert.equal(r.players[1].named("play").length, 0);
-  r.players[0].time = 178.5;
+  r.players[0].time = 178.9;
   r.tick(TICK_MS);
   assert.equal(r.players[1].named("play").length, 1);
 
   const off = setup(ctx, { tracks: [t(0, { end: 20 }), t(1), t(2)], hook: false });
+  off.players[0].duration = 180.4;
   off.steady();
   off.players[0].time = 19;
   off.tick(TICK_MS);
   assert.equal(off.players[1].named("play").length, 0, "the end is ignored with hooks off");
-  off.players[0].time = 178.5;
+  off.players[0].time = 178.9;
   off.tick(TICK_MS);
   assert.equal(off.players[1].named("play").length, 1);
 });
 
-test("leave point is min(end, duration - 1.5): an end past the video does not wait for it", (ctx) => {
-  const r = setup(ctx, { tracks: [t(0, { end: 199 }), t(1), t(2)] });
+test("a whole-number duration is taken as rounded up: leave one second earlier", (ctx) => {
+  // A real player said 214 for a video that ended at 213.06.
+  const r = setup(ctx);
+  r.players[0].duration = 214;
   r.steady();
-  r.players[0].duration = 200;
-  r.players[0].time = 198.4;
+  r.players[0].time = 211.4;
   r.tick(TICK_MS);
   assert.equal(r.players[1].named("play").length, 0);
-  r.players[0].time = 198.5;
+  r.players[0].time = 211.5; // 214 - 1 - 1.5
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 1);
+});
+
+test("leave point is min(end, duration - 1.5): an end past the video does not wait for it", (ctx) => {
+  const r = setup(ctx, { tracks: [t(0, { end: 199 }), t(1), t(2)] });
+  r.players[0].duration = 199.9; // 199.9 - 1.5 = 198.4, before the hook's 199
+  r.steady();
+  r.players[0].time = 198.3;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 0);
+  r.players[0].time = 198.4;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 1);
+});
+
+test("leave point is the hook's end when that comes first", (ctx) => {
+  const r = setup(ctx, { tracks: [t(0, { end: 100 }), t(1), t(2)] });
+  r.players[0].duration = 200.5;
+  r.steady();
+  r.players[0].time = 99.9;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 0);
+  r.players[0].time = 100;
   r.tick(TICK_MS);
   assert.equal(r.players[1].named("play").length, 1);
 });

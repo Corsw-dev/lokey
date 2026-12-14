@@ -330,11 +330,21 @@ export class DeckEngine {
     return null;
   }
 
-  /** Where the live track should be left, in video seconds. */
+  /** Where the live track should be left, in video seconds.
+   *
+   *  `getDuration()` is not always the true length. Seen in a real player: a
+   *  video that ends at 213.06 reported 213.061 and then, once the media was
+   *  loaded, a whole 214, and ENDED fired at 213.1. Leaving at `duration - 1.5`
+   *  on that is 0.6 s before the end, so most of the fade would have been spent
+   *  on a deck that had already stopped. A whole number of seconds is nearly
+   *  always a rounded one (real media is almost never exact), so it is trusted
+   *  one second less. */
   private leavePoint(target: Target, duration: number): number {
     const end = target.end ?? Infinity;
     if (this.mode === "single") return end;
-    return Math.min(end, duration > 0 ? duration - LEAVE_EARLY_S : Infinity);
+    if (!(duration > 0)) return end;
+    const length = Number.isInteger(duration) ? duration - 1 : duration;
+    return Math.min(end, length - LEAVE_EARLY_S);
   }
 
   // ─── Loading ──────────────────────────────────────────────────────────────

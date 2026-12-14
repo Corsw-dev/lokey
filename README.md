@@ -140,7 +140,7 @@ React, with the player factory and the clock injected, so
   PLAYING event pauses and `seekTo`s that second. Nothing is preloaded on a page
   that has not been played yet.
 - **Handoff.** A 250 ms tick watches the live deck. At the leave point
-  (`min(hook end, duration - 1.5)`; `duration - 1.5` with hooks off or no cue)
+  (`min(hook end, duration - 1.5)`; `duration - 1.5` with hooks off or no cue; a duration YouTube reports as a whole number is taken as rounded up and trusted one second less, because a video that ends at 213.06 was seen reporting 214)
   the idle deck is unmuted at volume 0 and played. When it is really PLAYING the
   page moves to that track and the two cross for 1.5 s in 40 ms steps, equal
   power (`round(100 sin)` in, `round(100 cos)` out). Then the old deck is paused
