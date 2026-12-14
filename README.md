@@ -21,9 +21,10 @@ A sample build by [Scene](https://scenestudio.corsw.com).
 ## Stack
 
 - Next.js 16 (App Router) + React 19, TypeScript strict
-- Tailwind CSS v4
-- Geist Sans / Geist Mono
-- No player library, no motion library, no icon set, no state library
+- Tailwind CSS v4, semantic tokens only
+- Geist Sans / Geist Mono, Archivo italic (big calls only)
+- lucide-react for icons (named imports)
+- No player library, no motion library, no state library
 
 ## Commands
 
@@ -34,6 +35,19 @@ pnpm test        # node:test — time formatting, index wrapping, title/artist r
 pnpm typecheck && pnpm lint && pnpm build
 ```
 
+## Design
+
+[`DESIGN.md`](DESIGN.md) is the design system ("Setlist": Night and Day, one
+Cue Amber accent, groove lines, the hook strip). Its section 11 tokens are the
+ones `app/globals.css` uses, byte for byte. After any colour change:
+
+```bash
+python3 scripts/check-contrast.py   # contrast, accent saturation, doc/CSS parity
+```
+
+Only `/forecast` keeps footage (it is the product there). Everywhere else the
+page is the plain canvas, and the player is the only picture.
+
 ## How it fits together
 
 `lib/useQueue.ts` holds everything both pages share — queue position, keyboard,
@@ -42,7 +56,7 @@ diverged, so they are separate components rather than one with a `variant` prop;
 `components/Transport.tsx` and `components/Art.tsx` carry the markup they
 actually have in common.
 
-Backdrops are **hotlinked from Pixabay, not vendored** — the bytes come off
+Backdrops (Forecast only) are **hotlinked from Pixabay, not vendored** — the bytes come off
 their CDN instead of our bandwidth. That makes them a thing that can vanish, so
 `components/Backdrop.tsx` paints a gradient base underneath first. An empty
 list, a dead url, or `prefers-reduced-motion: reduce` all just mean no video,
@@ -88,7 +102,8 @@ three separate YouTube rules, so v0.0.4 fixed it. Do not undo any of this:
 - **Required Minimum Functionality** sets a **200×200 minimum viewport**, forbids
   autoplay unless >50% of the player is visible, and forbids drawing overlays in
   front of it — which is why `components/YouTubePlayer.tsx` sits at `z-110`,
-  above the grain overlay's `z-100`.
+  above every layer in the design system (a toast, a sheet, a scrim), and why
+  nothing in the app is drawn over it.
 - Player controls stay enabled. Stripping them is modifying player
   functionality beyond the documented API.
 

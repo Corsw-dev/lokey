@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test lib/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "contrast": "python3 scripts/check-contrast.py"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
