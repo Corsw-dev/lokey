@@ -36,6 +36,8 @@ const STILL_AMP = 0.3;
 const REACH = 0.24;
 /** Over the video the lines are a little translucent, so faces and text stay readable. */
 const OVER_VIDEO = 0.82;
+/** How long the canvas takes to fade out over the video (the caller's 300ms opacity transition). */
+const FADE_S = 0.35;
 /** From here up the wave is an overlay on the video; below it, a strip with nothing under it. */
 const OVERLAY_QUERY = "(min-width: 1024px)";
 
@@ -136,6 +138,9 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
     let last = 0;
     let t = 0;
     let amp = 0;
+    /** Seconds since it was paused: over the video the canvas has faded out by
+     *  FADE_S, and drawing on after that would be work nobody can see. */
+    let pausedFor = 0;
     let w = 0;
     let h = 0;
 
@@ -163,8 +168,9 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
       t += dt;
       const target = live.current.playing ? live.current.intensity : 0;
       amp += (target - amp) * (1 - Math.exp(-dt / EASE_S));
+      pausedFor = live.current.playing ? 0 : pausedFor + dt;
 
-      if (!live.current.playing && amp < 0.003) {
+      if (!live.current.playing && (amp < 0.003 || (overlay.matches && pausedFor > FADE_S))) {
         amp = 0;
         rest();
         return; // settled, and the loop stops
@@ -177,7 +183,7 @@ export function Wave({ playing, seed, intensity = 1, hook = false, className = "
       // Not looping. Over the video: nothing at all while paused or under reduced
       // motion (the canvas is faded out, and there is nothing under it to read as
       // a glitch). In the strip: a calm resting line.
-      const idle = !live.current.playing && amp < 0.003;
+      const idle = !live.current.playing && (amp < 0.003 || (overlay.matches && pausedFor > FADE_S));
       if (overlay.matches && (reduced.matches || idle)) {
         ctx!.clearRect(0, 0, w, h);
         return;
