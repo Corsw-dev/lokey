@@ -1,6 +1,6 @@
 "use client";
 
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { Track } from "@/lib/queue";
 import type { DeckId, Mode } from "@/lib/deckEngine";
 import { displayTitle } from "@/lib/player";
@@ -13,16 +13,63 @@ export type DecksView = {
   next: Track | null;
 };
 
-/** Both players, on screen, the whole time.
+/** One deck: a player, and whatever belongs to it.
  *
- *  The one on the air is the big tile; the one warming up behind it is a small
- *  "Up next" tile under it. When they swap, only classes change: the iframes are
- *  never moved in the DOM, because moving an iframe reloads it. Tile A is always
- *  first in the markup and tile B second; `order-*` does the rest.
+ *  This is markup and nothing else. The page decides where the tile sits, and
+ *  when the two decks swap roles it changes the *classes* it passes in. It must
+ *  never render a deck somewhere else in the tree: moving an iframe to a new
+ *  parent reloads it, and a reloaded player is a dropped song. So the structure
+ *  here is fixed (outer > inner > player, then the caption) and only
+ *  `className`, `innerClassName` and the optional children and caption change.
  *
- *  Compliance, same as YouTubePlayer: neither tile is hidden, neither is under
- *  200x200 (the idle tile is 240 wide and YouTubePlayer's own min-h keeps it
- *  200 tall), nothing is drawn over either, and both keep their controls.
+ *  Compliance, same as YouTubePlayer: never hidden, never under 200 x 200,
+ *  nothing drawn over it (the live deck's wave is the one accepted exception and
+ *  arrives as `children`), controls on. */
+export function Deck({
+  hostRef,
+  className = "",
+  innerClassName = "",
+  playerClassName = "",
+  flush = false,
+  children,
+  caption,
+}: {
+  hostRef: RefObject<HTMLDivElement | null>;
+  /** The tile: where it sits in the page. */
+  className?: string;
+  /** The box around the player: how wide it is, and what the wave is placed against. */
+  innerClassName?: string;
+  playerClassName?: string;
+  flush?: boolean;
+  /** Over or under the picture, inside the box (the live deck's wave). */
+  children?: ReactNode;
+  /** Under the box (the idle deck's "Up next" line). */
+  caption?: ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <div className={`relative ${innerClassName}`}>
+        <YouTubePlayer hostRef={hostRef} flush={flush} className={playerClassName} />
+        {children}
+      </div>
+      {caption}
+    </div>
+  );
+}
+
+/** The idle deck's caption: what is warming up behind the live one. */
+export function UpNext({ track, className = "" }: { track: Track | null; className?: string }) {
+  return (
+    <p className={`num truncate text-caption text-ink-3 ${className}`}>
+      Up next{track ? ` · ${displayTitle(track)}` : ""}
+    </p>
+  );
+}
+
+/** Both players in one column, live first: for a page with its own layout
+ *  (Forecast). The listening shell does not use this; it places each `Deck`
+ *  itself. Tile 0 is always first in the markup and tile 1 second, `order-*`
+ *  does the rest, so the iframes stay where they are when the decks swap.
  *  In single mode (iPhone, iPad) there is one tile and it looks like it always did. */
 export function Decks({ decks, className = "" }: { decks: DecksView; className?: string }) {
   const { hosts, mode, live, next } = decks;
@@ -32,14 +79,12 @@ export function Decks({ decks, className = "" }: { decks: DecksView; className?:
         if (id === 1 && mode === "single") return null;
         const onAir = id === live;
         return (
-          <div key={id} className={onAir ? "order-1 w-full" : "order-2 w-60 max-w-full"}>
-            <YouTubePlayer hostRef={hosts[id]} />
-            {!onAir && (
-              <p className="mt-1.5 truncate font-mono text-[10px] uppercase tracking-[0.2em] opacity-60">
-                Up next{next ? ` · ${displayTitle(next)}` : ""}
-              </p>
-            )}
-          </div>
+          <Deck
+            key={id}
+            hostRef={hosts[id]}
+            className={onAir ? "order-1 w-full" : "order-2 w-60 max-w-full"}
+            caption={onAir ? null : <UpNext track={next} className="mt-1.5" />}
+          />
         );
       })}
     </div>

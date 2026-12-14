@@ -17,7 +17,7 @@ type SeekProps = {
   inlineTimes?: boolean;
   /** Hook window in seconds. When set, the hook strip sits under the bar (in the
    *  dock, below `lg` only: from `lg` the now-playing bug carries it as a chip). */
-  hook?: { start: number; end: number };
+  hook?: { start: number; end: number; auto?: boolean };
 };
 
 /** A native range input over a drawn 4px track with an accent fill. The input
@@ -71,7 +71,7 @@ export function Seek({ elapsed, duration, onSeek, id, times = true, inlineTimes 
       )}
       {hook && (
         <div className={inlineTimes ? "mt-1 lg:hidden" : "mt-2"}>
-          <HookStrip start={hook.start} end={hook.end} duration={duration} />
+          <HookStrip start={hook.start} end={hook.end} duration={duration} auto={hook.auto} />
         </div>
       )}
     </div>

@@ -14,8 +14,10 @@ type Props = {
   /** Sits in the dock: from `lg` the timecode goes, because the seek bar beside
    *  it already shows both. */
   dock?: boolean;
-  /** The current track's hook window, in seconds, as a mono chip. Real data only. */
-  hook?: { start: number; end: number };
+  /** The current track's hook window, in seconds, as a mono chip. `end` is absent
+   *  when the hook plays to the end; `auto` when it was found, not set by hand.
+   *  Real data only. */
+  hook?: { start: number; end?: number; auto?: boolean };
 };
 
 /** The now-playing bug, after Oraiv's scorebug: a 3px bar at the start of the
@@ -39,7 +41,8 @@ export function NowPlaying({ title, artist, elapsed, duration, playing, notice, 
         </span>
         {hook && dock && (
           <span className="badge badge-green num shrink-0 max-lg:hidden">
-            Hook {fmt(hook.start)}–{fmt(hook.end)}
+            Hook {fmt(hook.start)}–{hook.end === undefined ? "end" : fmt(hook.end)}
+            {hook.auto && <span className="text-ink-3">auto</span>}
           </span>
         )}
       </div>

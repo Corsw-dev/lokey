@@ -1,22 +1,22 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown, CircleAlert } from "lucide-react";
 import { cueProblem, type StoredTrack } from "@/lib/playlists";
 import { fmt, fmtWindow, parseClock } from "@/lib/player";
 import { usePlayhead } from "@/lib/playhead";
 
 type Cue = { s?: number; e?: number };
 
-const box = "min-h-11 rounded-lg border border-current/30 bg-transparent px-3 text-base";
-const btn =
-  "min-h-11 rounded-full border border-current/30 px-4 font-mono text-[10px] uppercase tracking-[0.2em] transition-opacity hover:opacity-70 disabled:opacity-40";
-
 const show = (n: number | undefined) => (n === undefined ? "" : fmt(n));
 
-/** One track's hook, edited by hand: a start and an end as m:ss. Collapsed it
- *  is a single line that says what the window is. "Set … to now" appears only
- *  when this track is the one the player above has loaded; for any other row
- *  there is no playhead to take, so it is typed entry only.
+/** One track's hook, edited by hand: a start and an end as m:ss.
+ *
+ *  Collapsed it is a small chip-like row that says what the window is: a green
+ *  wash chip with the window in mono when one is set, a neutral "Full song"
+ *  when not. "Set … to now" appears only when this track is the one the player
+ *  has loaded; for any other row there is no playhead to take, so it is typed
+ *  entry only.
  *
  *  Nothing reaches `onChange` until both boxes parse and pass the same rule the
  *  API applies (`cueProblem`), so the list never holds a cue the server would
@@ -45,14 +45,26 @@ export function HookEditor({ track, onChange }: { track: StoredTrack; onChange: 
   const range = fmtWindow({ start: track.s, end: track.e });
 
   return (
-    <details className="w-full">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] opacity-60 hover:opacity-100 [&::-webkit-details-marker]:hidden">
-        Hook
-        <span className="tabular-nums normal-case tracking-normal">{range ?? "full song"}</span>
+    <details className="group w-full">
+      <summary
+        className={`relative inline-flex h-7 cursor-pointer list-none items-center gap-1.5 rounded-full border px-3 text-caption before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] [&::-webkit-details-marker]:hidden ${
+          range
+            ? "border-transparent bg-secondary-wash text-secondary-strong"
+            : "border-hairline text-ink-2 hover:text-ink-1"
+        }`}
+      >
+        <span>Hook</span>
+        <span className="num">{range ?? "Full song"}</span>
+        <ChevronDown
+          size={12}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className="transition-transform group-open:rotate-180"
+        />
       </summary>
 
-      <div className="flex flex-wrap items-end gap-3 pb-3">
-        <label className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-[0.2em]">
+      <div className="flex flex-wrap items-end gap-2 pb-1 pt-3">
+        <label className="flex w-28 flex-col gap-1 text-caption text-ink-2">
           Start
           <input
             value={start}
@@ -60,10 +72,10 @@ export function HookEditor({ track, onChange }: { track: StoredTrack; onChange: 
             autoComplete="off"
             placeholder="0:00"
             aria-invalid={problem !== null}
-            className={`${box} w-24 normal-case tracking-normal tabular-nums`}
+            className="field num"
           />
         </label>
-        <label className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-[0.2em]">
+        <label className="flex w-28 flex-col gap-1 text-caption text-ink-2">
           End
           <input
             value={end}
@@ -71,28 +83,33 @@ export function HookEditor({ track, onChange }: { track: StoredTrack; onChange: 
             autoComplete="off"
             placeholder="to the end"
             aria-invalid={problem !== null}
-            className={`${box} w-24 normal-case tracking-normal tabular-nums`}
+            className="field num"
           />
         </label>
         {live && (
           <>
-            <button type="button" className={btn} onClick={() => edit(now(), end)}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => edit(now(), end)}>
               Set start to now
             </button>
-            <button type="button" className={btn} onClick={() => edit(start, now())}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => edit(start, now())}>
               Set end to now
             </button>
           </>
         )}
         {(start !== "" || end !== "") && (
-          <button type="button" className={btn} onClick={() => edit("", "")}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => edit("", "")}>
             Clear
           </button>
         )}
       </div>
 
-      <p role="status" aria-live="polite" className="min-h-4 pb-2 text-xs">
-        {problem}
+      <p role="status" aria-live="polite" className="flex min-h-5 items-start gap-1.5 pb-1 pt-1.5 text-caption text-danger">
+        {problem && (
+          <>
+            <CircleAlert size={14} strokeWidth={1.75} aria-hidden="true" className="mt-px shrink-0" />
+            {problem}
+          </>
+        )}
       </p>
     </details>
   );
