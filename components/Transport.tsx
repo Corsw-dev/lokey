@@ -12,6 +12,9 @@ type SeekProps = {
   id: string;
   /** Elapsed / total under the bar. Off where a now-playing bug already shows them. */
   times?: boolean;
+  /** From `lg`, elapsed and total sit either side of the bar (the dock). Below
+   *  `lg` they stay hidden. */
+  inlineTimes?: boolean;
   /** Hook window in seconds. When set, the hook strip sits under the bar. */
   hook?: { start: number; end: number };
 };
@@ -21,7 +24,7 @@ type SeekProps = {
  *  inset by the thumb radius so the fill ends exactly under the thumb.
  *  A 3-minute single and a 4-hour set both land here, so the max comes from the
  *  player rather than anything hard-coded. */
-export function Seek({ elapsed, duration, onSeek, id, times = true, hook }: SeekProps) {
+export function Seek({ elapsed, duration, onSeek, id, times = true, inlineTimes = false, hook }: SeekProps) {
   const value = Math.min(elapsed, duration || 0);
   const pct = duration > 0 ? (value / duration) * 100 : 0;
 
@@ -30,24 +33,34 @@ export function Seek({ elapsed, duration, onSeek, id, times = true, hook }: Seek
       <label className="sr-only" htmlFor={id}>
         Seek within track
       </label>
-      <div className="grid items-center">
-        <div
-          aria-hidden="true"
-          className="col-start-1 row-start-1 mx-2 h-1 overflow-hidden rounded-full bg-hairline"
-        >
-          <div className="h-full bg-accent-strong" style={{ width: `${pct}%` }} />
+      <div className="flex items-center gap-3">
+        {inlineTimes && (
+          <span className="num w-12 shrink-0 text-right text-caption text-ink-3 max-lg:hidden">{fmt(elapsed)}</span>
+        )}
+        <div className="grid min-w-0 flex-1 items-center">
+          <div
+            aria-hidden="true"
+            className="col-start-1 row-start-1 mx-2 h-1 overflow-hidden rounded-full bg-hairline"
+          >
+            <div className="h-full bg-accent-strong" style={{ width: `${pct}%` }} />
+          </div>
+          <input
+            id={id}
+            type="range"
+            min={0}
+            max={Math.max(duration, 1)}
+            step={1}
+            value={value}
+            onChange={(e) => onSeek(Number(e.target.value))}
+            aria-valuetext={`${fmt(value)} of ${duration ? fmt(duration) : "unknown length"}`}
+            className="seek col-start-1 row-start-1"
+          />
         </div>
-        <input
-          id={id}
-          type="range"
-          min={0}
-          max={Math.max(duration, 1)}
-          step={1}
-          value={value}
-          onChange={(e) => onSeek(Number(e.target.value))}
-          aria-valuetext={`${fmt(value)} of ${duration ? fmt(duration) : "unknown length"}`}
-          className="seek col-start-1 row-start-1"
-        />
+        {inlineTimes && (
+          <span className="num w-12 shrink-0 text-caption text-ink-3 max-lg:hidden">
+            {duration ? fmt(duration) : "–:––"}
+          </span>
+        )}
       </div>
       {times && (
         <div className="num flex justify-between text-caption text-ink-3">

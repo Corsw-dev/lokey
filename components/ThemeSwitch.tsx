@@ -32,7 +32,7 @@ function subscribe(onChange: () => void) {
  *  choice and fires `lokey-theme`; the inline script in layout.tsx owns the
  *  actual class on <html>, so the first paint and this control cannot disagree.
  *  Native radios give the group its arrow-key behaviour for free. */
-export function ThemeSwitch() {
+export function ThemeSwitch({ name = "theme" }: { name?: string }) {
   const choice = useSyncExternalStore(subscribe, read, () => "system" as ThemeChoice);
 
   function pick(next: ThemeChoice) {
@@ -53,7 +53,7 @@ export function ThemeSwitch() {
           <label key={value} className="relative cursor-pointer">
             <input
               type="radio"
-              name="theme"
+              name={name}
               value={value}
               checked={choice === value}
               onChange={() => pick(value)}
