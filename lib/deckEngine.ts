@@ -200,7 +200,7 @@ export class DeckEngine {
       deck.player = this.factory(deck.id, {
         onReady: () => this.ready(deck),
         onState: (s) => this.onState(deck, s),
-        onError: (c) => this.onError(deck, c),
+        onError: () => this.onError(deck),
       });
       if (deck.apiReady) this.ready(deck); // a factory that is ready before it returns
     }
@@ -449,7 +449,7 @@ export class DeckEngine {
     }
   }
 
-  private onError(deck: Deck, _code: number) {
+  private onError(deck: Deck) {
     if (!deck.target) return;
     if (deck === this.live) this.failLive(deck);
     else if (deck === this.idle) this.dropIdle(deck);
