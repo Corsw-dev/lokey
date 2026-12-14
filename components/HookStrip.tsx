@@ -25,15 +25,15 @@ export function HookStrip({ start, end, duration }: Props) {
       <div
         role="img"
         aria-label={`Hook ${fmt(from)} to ${fmt(to)} of ${fmt(duration)}`}
-        className="h-2 overflow-hidden rounded-full bg-hairline"
+        className="h-1.5 overflow-hidden rounded-full bg-hairline"
       >
         <span
-          className="block h-full rounded-full bg-accent-strong"
+          className="block h-full rounded-full bg-secondary-strong"
           style={{ marginLeft: `${left}%`, width: `${width}%`, minWidth: 4 }}
         />
       </div>
       <figcaption aria-hidden="true" className="num mt-1 flex justify-between text-caption">
-        <span className="text-accent-strong">
+        <span className="text-secondary-strong">
           {fmt(from)}–{fmt(to)}
         </span>
         <span className="text-ink-3">{fmt(duration)}</span>

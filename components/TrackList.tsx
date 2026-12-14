@@ -14,9 +14,10 @@ type Props = {
   onPick: (index: number) => void;
 };
 
-/** The queue as dense rows: hairline separators, a mono track number, the title
- *  (Geist 500) over the artist (Steel). The current row is a Cue Wash with the
- *  EQ glyph in place of its number. Shared by the home page and a playlist.
+/** The queue as rows, after Oraiv's standings: a hairline on top of each, the
+ *  index in a fixed mono column, the title (Geist 500) over the artist (Steel),
+ *  and the whole row is the button, with nothing inside it. The current row is
+ *  green wash with a 3px green bar and the EQ glyph in place of its number.
  *
  *  Where the list scrolls on its own (the desktop rail), the current row is
  *  kept in view by moving this list only: `scrollIntoView` would drag the whole
@@ -36,33 +37,36 @@ export function TrackList({ tracks, index, playing, onPick }: Props) {
 
   return (
     <div ref={box} className="relative min-h-0 flex-1 xl:overflow-y-auto">
-      <ol aria-label="Queue">
-        {tracks.map((t, i) => (
-          <li key={`${t.yt}-${i}`} className="border-t border-hairline">
-            <button
-              type="button"
-              onClick={() => onPick(i)}
-              aria-current={i === index ? "true" : undefined}
-              className={`flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left transition-colors ${
-                i === index ? "bg-accent-wash" : "hover:bg-well"
-              }`}
-            >
-              <span className="num flex w-6 shrink-0 justify-center text-caption text-ink-3">
-                {i === index ? (
-                  <span className="text-accent-strong">
-                    <Eq on={playing} />
-                  </span>
-                ) : (
-                  String(i + 1).padStart(2, "0")
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body-sm font-medium text-ink-1">{displayTitle(t)}</span>
-                <span className="block truncate text-caption text-ink-2">{displayArtist(t)}</span>
-              </span>
-            </button>
-          </li>
-        ))}
+      <ol aria-label="Queue" className="border-b border-hairline">
+        {tracks.map((t, i) => {
+          const current = i === index;
+          return (
+            <li key={`${t.yt}-${i}`} className="border-t border-hairline">
+              <button
+                type="button"
+                onClick={() => onPick(i)}
+                aria-current={current ? "true" : undefined}
+                className={`grid min-h-[52px] w-full grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-3 border-l-[3px] py-2 pl-3 pr-4 text-left transition-colors ${
+                  current ? "border-secondary-strong bg-secondary-wash" : "border-transparent hover:bg-well"
+                }`}
+              >
+                <span className="num flex justify-end text-caption text-ink-3">
+                  {current ? (
+                    <span className="text-secondary-strong">
+                      <Eq on={playing} />
+                    </span>
+                  ) : (
+                    String(i + 1).padStart(2, "0")
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-body-sm font-medium text-ink-1">{displayTitle(t)}</span>
+                  <span className="block truncate text-caption text-ink-2">{displayArtist(t)}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );

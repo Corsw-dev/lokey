@@ -28,7 +28,8 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** System / Night / Day. Three options, so a segmented control. It stores the
+/** System / Night / Day. Three options, so a segmented control: a well track
+ *  with a surface thumb, 32px to the eye and 44px to the finger. It stores the
  *  choice and fires `lokey-theme`; the inline script in layout.tsx owns the
  *  actual class on <html>, so the first paint and this control cannot disagree.
  *  Native radios give the group its arrow-key behaviour for free. */
@@ -59,8 +60,8 @@ export function ThemeSwitch({ name = "theme" }: { name?: string }) {
               onChange={() => pick(value)}
               className="peer sr-only"
             />
-            <span className="flex min-h-10 items-center gap-1.5 rounded-control px-3 text-label text-ink-2 transition-colors peer-checked:bg-surface peer-checked:text-ink-1 peer-checked:shadow-1 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
-              <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span className="flex h-7 items-center gap-1.5 rounded-control px-2.5 text-label text-ink-2 transition-colors before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] peer-checked:bg-surface peer-checked:text-ink-1 peer-checked:shadow-1 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-focus">
+              <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
               {label}
             </span>
           </label>

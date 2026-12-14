@@ -30,6 +30,7 @@ export function Stage() {
       queue={queue}
       tracks={QUEUE}
       links={[
+        { href: "/global", label: "Global", hideOnMobile: true },
         { href: "/curated", label: "Curated" },
         { href: "/playlists", label: "Playlists" },
         { href: "/forecast", label: "Forecast", hideOnMobile: true },
@@ -41,13 +42,16 @@ export function Stage() {
         },
         { href: "https://scenestudio.corsw.com", label: "Scene", external: true, hideOnMobile: true },
       ]}
-      meta={clock ? <span className="num text-caption text-ink-3 max-sm:hidden">{clock}</span> : null}
+      meta={clock ? <span className="num text-caption text-ink-3 max-lg:hidden">{clock}</span> : null}
       railTitle={`${QUEUE.length} in rotation`}
       footer={
         <>
+          <Link href="/global" className="navlink">
+            Global
+          </Link>
           <Link href="/forecast" className="navlink">
             Forecast
-            <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
           </Link>
           <a href="https://scenestudio.corsw.com" className="navlink">
             Scene

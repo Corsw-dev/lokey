@@ -29,7 +29,7 @@ const STILL_AMP = 0.3;
 /** Fraction of the canvas height a full-amplitude line may reach above or below centre. */
 const REACH = 0.3;
 
-type Colors = { ink: string; under: string; accent: string };
+type Colors = { ink: string; under: string; green: string; amber: string };
 
 type Props = {
   playing: boolean;
@@ -37,13 +37,16 @@ type Props = {
   seed: string;
   /** 0 to 1, scales the height. Default 1. Reserved for data (a replay heatmap) to drive later. */
   intensity?: number;
+  /** The current track has a hook window: one amber line joins the green one. */
+  hook?: boolean;
   className?: string;
 };
 
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 1);
 
-/** Two or three layered lines: a soft ink line, a stronger ink line, one accent
- *  line. Each has a dark under-stroke so it reads on any footage. */
+/** Layered lines: a soft ink line, a stronger ink line, the leading green line
+ *  and, only when the track has a hook window, one amber line. Each has a dark
+ *  under-stroke so it reads on any footage. */
 function paint(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -52,6 +55,7 @@ function paint(
   seed: number,
   amp: number,
   c: Colors,
+  hook: boolean,
 ) {
   ctx.clearRect(0, 0, w, h);
   if (w <= 0 || h <= 0) return;
@@ -61,7 +65,8 @@ function paint(
   const lines = [
     { k: 0, color: c.ink, alpha: 0.5, gain: 0.7 },
     { k: 1, color: c.ink, alpha: 0.95, gain: 1 },
-    { k: 2, color: c.accent, alpha: 1, gain: 0.85 },
+    { k: 2, color: c.green, alpha: 1, gain: 0.85 },
+    ...(hook ? [{ k: 3, color: c.amber, alpha: 1, gain: 1.1 }] : []),
   ];
 
   ctx.lineJoin = "round";
@@ -87,17 +92,17 @@ function paint(
   ctx.globalAlpha = 1;
 }
 
-export function Wave({ playing, seed, intensity = 1, className = "" }: Props) {
+export function Wave({ playing, seed, intensity = 1, hook = false, className = "" }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ playing, seed: seedFrom(seed), intensity: clamp01(intensity) });
+  const live = useRef({ playing, seed: seedFrom(seed), intensity: clamp01(intensity), hook });
   const kick = useRef<() => void>(() => {});
 
   // The loop reads the latest props from a ref, so a new track or a pause does
   // not tear it down; it only nudges it awake.
   useEffect(() => {
-    live.current = { playing, seed: seedFrom(seed), intensity: clamp01(intensity) };
+    live.current = { playing, seed: seedFrom(seed), intensity: clamp01(intensity), hook };
     kick.current();
-  }, [playing, seed, intensity]);
+  }, [playing, seed, intensity, hook]);
 
   useEffect(() => {
     const el = canvas.current;
@@ -110,7 +115,8 @@ export function Wave({ playing, seed, intensity = 1, className = "" }: Props) {
     const colors: Colors = {
       ink: style.getPropertyValue("--ink-1").trim(),
       under: style.getPropertyValue("--scrim").trim(),
-      accent: style.getPropertyValue("--accent").trim(),
+      green: style.getPropertyValue("--secondary").trim(),
+      amber: style.getPropertyValue("--accent").trim(),
     };
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -121,7 +127,7 @@ export function Wave({ playing, seed, intensity = 1, className = "" }: Props) {
     let w = 0;
     let h = 0;
 
-    const draw = (a: number) => paint(ctx, w, h, t, live.current.seed, a, colors);
+    const draw = (a: number) => paint(ctx, w, h, t, live.current.seed, a, colors, live.current.hook);
 
     function size() {
       const box = el!.getBoundingClientRect();

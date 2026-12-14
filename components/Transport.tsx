@@ -15,7 +15,8 @@ type SeekProps = {
   /** From `lg`, elapsed and total sit either side of the bar (the dock). Below
    *  `lg` they stay hidden. */
   inlineTimes?: boolean;
-  /** Hook window in seconds. When set, the hook strip sits under the bar. */
+  /** Hook window in seconds. When set, the hook strip sits under the bar (in the
+   *  dock, below `lg` only: from `lg` the now-playing bug carries it as a chip). */
   hook?: { start: number; end: number };
 };
 
@@ -35,14 +36,14 @@ export function Seek({ elapsed, duration, onSeek, id, times = true, inlineTimes 
       </label>
       <div className="flex items-center gap-3">
         {inlineTimes && (
-          <span className="num w-12 shrink-0 text-right text-caption text-ink-3 max-lg:hidden">{fmt(elapsed)}</span>
+          <span className="num w-10 shrink-0 text-right text-caption text-ink-3 max-lg:hidden">{fmt(elapsed)}</span>
         )}
         <div className="grid min-w-0 flex-1 items-center">
           <div
             aria-hidden="true"
             className="col-start-1 row-start-1 mx-2 h-1 overflow-hidden rounded-full bg-hairline"
           >
-            <div className="h-full bg-accent-strong" style={{ width: `${pct}%` }} />
+            <div className="h-full bg-secondary-strong" style={{ width: `${pct}%` }} />
           </div>
           <input
             id={id}
@@ -57,7 +58,7 @@ export function Seek({ elapsed, duration, onSeek, id, times = true, inlineTimes 
           />
         </div>
         {inlineTimes && (
-          <span className="num w-12 shrink-0 text-caption text-ink-3 max-lg:hidden">
+          <span className="num w-10 shrink-0 text-caption text-ink-3 max-lg:hidden">
             {duration ? fmt(duration) : "–:––"}
           </span>
         )}
@@ -69,7 +70,7 @@ export function Seek({ elapsed, duration, onSeek, id, times = true, inlineTimes 
         </div>
       )}
       {hook && (
-        <div className="mt-2">
+        <div className={inlineTimes ? "mt-1 lg:hidden" : "mt-2"}>
           <HookStrip start={hook.start} end={hook.end} duration={duration} />
         </div>
       )}
@@ -86,11 +87,12 @@ type ControlsProps = {
 };
 
 /** Previous, play/pause, next. Play is the one primary on the page; the other
- *  two are ghost icon buttons. Every one is 44px or more and has an accessible
- *  name, because an icon alone is not one. */
+ *  two are ghost icon buttons. Every one is 40px to the eye, 44px to the finger
+ *  (the button pads its hit area), and has an accessible name, because an icon
+ *  alone is not one. */
 export function Controls({ playing, ready, onPrev, onNext, onToggle }: ControlsProps) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1">
       <button
         type="button"
         onClick={onPrev}
@@ -98,7 +100,7 @@ export function Controls({ playing, ready, onPrev, onNext, onToggle }: ControlsP
         title="Previous track"
         className="btn btn-ghost btn-icon"
       >
-        <SkipBack size={20} strokeWidth={1.5} aria-hidden="true" />
+        <SkipBack size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -106,12 +108,12 @@ export function Controls({ playing, ready, onPrev, onNext, onToggle }: ControlsP
         disabled={!ready}
         aria-label={playing ? "Pause" : "Play"}
         title={playing ? "Pause" : "Play"}
-        className="btn btn-primary size-13 px-0"
+        className="btn btn-primary btn-icon"
       >
         {playing ? (
-          <Pause size={24} strokeWidth={1.5} fill="currentColor" aria-hidden="true" />
+          <Pause size={18} strokeWidth={1.5} fill="currentColor" aria-hidden="true" />
         ) : (
-          <Play size={24} strokeWidth={1.5} fill="currentColor" aria-hidden="true" />
+          <Play size={18} strokeWidth={1.5} fill="currentColor" aria-hidden="true" />
         )}
       </button>
       <button
@@ -121,7 +123,7 @@ export function Controls({ playing, ready, onPrev, onNext, onToggle }: ControlsP
         title="Next track"
         className="btn btn-ghost btn-icon"
       >
-        <SkipForward size={20} strokeWidth={1.5} aria-hidden="true" />
+        <SkipForward size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
     </div>
   );
