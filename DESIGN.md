@@ -150,7 +150,7 @@ Every interactive component ships default, hover, pressed, focus-visible, disabl
 - **The listening shell** (`PlayerShell`, the home page and a playlist):
   - **From `lg` (1024 px)** the page is exactly `100dvh`, three rows: header **48 px**, stage (the rest), dock **72 px**. Header and dock are solid bars with a hairline, so nothing sits over YouTube's own title bar or controls.
   - **Two decks, one rule.** There are two YouTube players (the live one, and the next track warming up behind it), and **both are always on screen**. They are direct children of `<main>`, always deck 0 then deck 1, and **never re-parented**: moving an iframe reloads it. Which one is live changes only the classes on it (grid area, width, the wave), so a swap is pure CSS. In single mode (iPhone, iPad) only deck 0 renders and the layout is the one-player layout.
-  - **Stage (the live deck):** the real player, 16:9, centred, fitted by **contain**: `width: min(100%, (100dvh - 152px) * 16/9)` with a 16 px gutter, so it is as large as the height allows. **The frame:** 12 px radius and a 1 px hairline border (a border, not a shadow); no glow. The bare bands contain-fitting leaves are the ambient wash (§8). Never cropped, sized with CSS only. The wave lives inside the live deck's box, so it only ever draws over the live player.
+  - **Stage (the live deck):** the real player, 16:9, centred, fitted by **contain**: `width: min(100%, (100dvh - 152px) * 16/9)` with a 16 px gutter, so it is as large as the height allows. **The frame:** 12 px radius and a 1 px hairline outline, drawn outside the player so it never takes a pixel from it (an outline, not a shadow); no glow. The bare bands contain-fitting leaves are the ambient wash (§8). Never cropped, sized with CSS only. The wave lives inside the live deck's box, so it only ever draws over the live player.
   - **The idle deck:** from `xl` it fills the rail's reserved top slot: a 32 px header row ("Up next" overline, then the title on one line in Geist 13 px Steel, truncated) with a hairline under it, the player 300 px wide and 200 tall, and a hairline under that, 233 px in all inside a 240 px slot, over the rail's empty padding. Below `xl` the same header row sits above the 240 px tile. From `lg` to `xl` it is its own row between the dock and the queue, left-aligned, 240 px wide and at least 200 tall. Below `lg` it follows the dock, 240 wide. Never under 200 × 200, nothing drawn over it, controls on.
   - **Dock:** left, the now-playing bug; centre, previous, play, next, then the seek bar with a mono time either side; right, the **Hooks chip** (only when some track has a hook) and the theme control. Below `lg` the Hooks chip has a row of its own.
   - **From `xl` (1280 px)** a 300 px queue rail sits beside the stage, scrolling inside itself, with the idle deck above its list. Between `lg` and `xl` the queue sits below the idle deck.
@@ -401,7 +401,6 @@ Pasted verbatim from `app/globals.css`. `@theme` with `--color-*: initial` and `
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-archivo), var(--font-geist-sans), ui-sans-serif, sans-serif;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);

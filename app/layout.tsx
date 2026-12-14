@@ -1,21 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
-import { Archivo } from "next/font/google";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { DAY, NIGHT, THEME_KEY } from "@/lib/theme";
 import "./globals.css";
-
-/** The broadcast voice: Archivo italic, with its width axis so the big calls can
- *  run condensed (`wdth` 66 in globals.css). Used only for page heroes, section
- *  titles and the "Now playing" tag. Everything people read stays in Geist. */
-const archivo = Archivo({
-  subsets: ["latin"],
-  style: "italic",
-  axes: ["wdth"],
-  variable: "--font-archivo",
-  display: "swap",
-});
 
 const title = "Lokey · Slow R&B, sessions & sets";
 const description =
@@ -57,7 +45,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${GeistSans.variable} ${GeistMono.variable} ${archivo.variable} antialiased`}
+      className={`dark ${GeistSans.variable} ${GeistMono.variable} antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

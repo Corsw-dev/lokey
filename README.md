@@ -25,7 +25,7 @@ A sample build by [Scene](https://scenestudio.corsw.com).
 
 - Next.js 16 (App Router) + React 19, TypeScript strict
 - Tailwind CSS v4, semantic tokens only
-- Geist Sans / Geist Mono, Archivo italic (big calls only)
+- Geist Sans / Geist Mono
 - lucide-react for icons (named imports)
 - No player library, no motion library, no state library
 

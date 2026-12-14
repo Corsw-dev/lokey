@@ -110,7 +110,6 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-archivo), var(--font-geist-sans), ui-sans-serif, sans-serif;
 
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
@@ -190,25 +189,10 @@ body {
 /* ─── Type ────────────────────────────────────────────────────────────────────
    Geist for everything people read and tap, Geist 600 for page titles. Geist
    Mono, tabular, for every timecode, duration, count, track number and code.
-   Archivo italic capitals survive only as small broadcast labels (the "Now
-   playing" tag), never as a headline. Uppercase comes from CSS so the source
-   text, and screen readers, stay in sentence case.                            */
+   Geist only: Archivo, which carried the "Now playing" tag, is retired.       */
 @utility num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-@utility bc-tag {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 800;
-  font-variation-settings: "wdth" 70;
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
-  word-spacing: 0.2em;
-  padding-right: 0.06em;
-  font-size: 0.875rem;
-  line-height: 1;
 }
 
 /* ─── Controls ────────────────────────────────────────────────────────────────
