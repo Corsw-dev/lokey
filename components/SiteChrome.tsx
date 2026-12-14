@@ -51,8 +51,8 @@ export function SiteHeader({
       <div className={`${frame("full")} flex h-full items-center justify-between gap-4`}>
         <div className="flex min-w-0 items-center gap-3">
           <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 text-ink-1">
-            <Mark className="h-[18px] w-auto" />
-            <span className="text-heading">Lokey</span>
+            <Mark className="h-5 w-auto" />
+            <span className="text-[1.0625rem] font-semibold leading-none tracking-[-0.015em]">Lokey</span>
           </Link>
           {title && (
             <h1 className="min-w-0 truncate border-l border-hairline pl-3 text-body-sm font-medium text-ink-1">

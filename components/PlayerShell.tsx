@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { Track } from "@/lib/queue";
 import type { useQueue } from "@/lib/useQueue";
 import { displayArtist, displayTitle } from "@/lib/player";
+import { Ambient } from "./Ambient";
 import { Deck, UpNext } from "./Decks";
 import { HookSwitch } from "./HookSwitch";
 import { NowPlaying } from "./NowPlaying";
@@ -50,7 +51,7 @@ function cueOf(queue: Queue, track: Track): HookView | undefined {
 /** The listening room, one shell for the home page and a playlist.
  *
  *  From `lg` the page is exactly `100dvh`: header (48px), stage (the live
- *  player, fitted by contain), dock (64px, solid). From `xl` a 300px rail of the
+ *  player, fitted by contain, over an ambient wash), dock (72px, solid). From `xl` a 300px rail of the
  *  queue sits beside the stage, with the idle player in the top of it. Below
  *  `lg` it stacks: live player, the wave in its own strip, the dock, the idle
  *  player, the queue.
@@ -77,8 +78,11 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
 
       <main
         id="main"
-        className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)] lg:grid-rows-[calc(100dvh_-_112px)_64px_auto_auto] xl:grid-cols-[minmax(0,1fr)_300px]"
+        className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)] lg:grid-rows-[calc(100dvh_-_120px)_72px_auto_auto] xl:grid-cols-[minmax(0,1fr)_300px]"
       >
+        {/* The ambient wash: the track's own thumbnail, blurred, behind the stage. */}
+        <Ambient id={track.yt} />
+
         {([0, 1] as const).map((id) => {
           if (id === 1 && decks.mode === "single") return null;
           const onAir = id === decks.live;
@@ -90,32 +94,35 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
             <Deck
               key={id}
               hostRef={decks.hosts[id]}
-              className="max-lg:order-1 lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:p-3"
-              innerClassName="w-full lg:w-[min(100%,calc((100dvh_-_136px)*16/9))]"
+              className="max-lg:order-1 lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:p-4"
+              innerClassName="w-full lg:w-[min(100%,calc((100dvh_-_152px)*16/9))]"
               flush
-              playerClassName="lg:rounded-control"
+              playerClassName="lg:rounded-card lg:border lg:border-hairline"
             >
               {/* Decorative, driven by play/pause only: see Wave.tsx. Over the video
-                  from lg, in the middle band (top 15% and bottom 22% stay clear of
-                  YouTube's title bar and controls); its own strip below on a phone. */}
+                  from lg, in the middle band (top 17% and bottom 27% stay clear of
+                  YouTube's title bar and controls), and only while playing; its own
+                  strip below on a phone. */}
               <Wave
                 playing={playing}
                 seed={track.yt}
                 hook={Boolean(cue)}
-                className="max-lg:h-24 max-lg:bg-canvas lg:absolute lg:inset-x-0 lg:top-[15%] lg:z-[111] lg:h-[63%]"
+                className="transition-opacity duration-300 ease-out max-lg:h-24 max-lg:bg-canvas lg:absolute lg:inset-x-0 lg:top-[17%] lg:z-[111] lg:h-[56%] lg:data-[playing=false]:opacity-0"
               />
             </Deck>
           ) : (
             // IDLE: the next track, warming up, and still on screen. From xl it is
-            // the rail's reserved top slot (300 wide, 200 tall, a 16px caption: 216
-            // in all). From lg to xl it is its own row between the dock and the
-            // queue; on a phone it comes after the dock. Never under 200 x 200.
+            // the rail's reserved top slot (an "Up next" row of 32px, the player
+            // 300 x 200, a hairline under it: 233 in all). From lg to xl it is its
+            // own row between the dock and the queue; on a phone it comes after
+            // the dock. Never under 200 x 200.
             <Deck
               key={id}
               hostRef={decks.hosts[id]}
-              className="max-lg:order-3 max-lg:px-4 max-lg:pt-3 lg:col-start-1 lg:row-start-3 lg:px-6 lg:pt-3 xl:relative xl:z-10 xl:col-start-2 xl:row-start-1 xl:self-start xl:p-0"
+              className="max-lg:order-3 max-lg:px-4 max-lg:pt-3 lg:col-start-1 lg:row-start-3 lg:px-6 lg:pt-3 xl:relative xl:z-10 xl:col-start-2 xl:row-start-1 xl:self-start xl:border-b xl:border-hairline xl:p-0"
               innerClassName="w-60 max-w-full xl:w-full"
-              caption={<UpNext track={decks.next} className="mt-1 xl:mt-0 xl:h-4 xl:px-4" />}
+              playerClassName="border border-hairline xl:rounded-none xl:border-0"
+              header={<UpNext track={decks.next} className="w-60 max-w-full xl:w-full xl:border-b xl:border-hairline xl:px-4" />}
             />
           );
         })}
@@ -123,10 +130,11 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
         {/* DOCK: solid, nothing over the video. */}
         <section
           aria-label="Now playing"
-          className="flex flex-col gap-2 border-t border-hairline bg-surface px-4 py-3 max-lg:order-2 lg:col-span-full lg:row-start-2 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] lg:items-center lg:gap-6 lg:px-6 lg:py-0"
+          className="flex flex-col gap-3 border-t border-hairline bg-surface px-4 py-3 max-lg:order-2 lg:col-span-full lg:row-start-2 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] lg:items-center lg:gap-8 lg:px-6 lg:py-0"
         >
           <NowPlaying
             dock
+            videoId={track.yt}
             title={displayTitle(track)}
             artist={displayArtist(track)}
             elapsed={elapsed}
@@ -136,7 +144,7 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
             hook={cue}
           />
 
-          <div className="flex min-w-0 items-center gap-2 lg:gap-3">
+          <div className="flex min-w-0 items-center gap-3 lg:gap-5">
             <Controls
               playing={playing}
               ready={ready}
@@ -163,10 +171,10 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
 
         {/* RAIL: the queue. Beside the stage from xl, below the idle deck at lg, last
             on a phone. From xl the idle deck sits in the same cell, over this padding:
-            the top 216px of the rail is its slot, so the list starts below it. */}
+            the top 240px of the rail is its slot, so the list starts below it. */}
         <aside
           aria-label="Queue"
-          className="flex min-h-0 flex-col max-lg:order-4 lg:col-span-full lg:row-start-4 lg:max-xl:w-full lg:max-xl:max-w-2xl lg:max-xl:justify-self-center xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:overflow-hidden xl:border-l xl:border-hairline xl:pt-[216px]"
+          className="flex min-h-0 flex-col max-lg:order-4 lg:col-span-full lg:row-start-4 lg:max-xl:w-full lg:max-xl:max-w-2xl lg:max-xl:justify-self-center xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:overflow-hidden xl:border-l xl:border-hairline xl:pt-[240px]"
         >
           <p className="num flex min-h-9 flex-col justify-center px-4 py-2 text-caption text-ink-3">{railTitle}</p>
           <TrackList tracks={tracks} index={index} playing={playing} onPick={pick} />

@@ -42,7 +42,7 @@ export function Forecast() {
       <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-4 sm:px-6">
         <header className={`${chrome} flex h-12 items-center justify-between gap-4`}>
           <span className="flex items-center gap-2">
-            <Mark className="h-[18px] w-auto" />
+            <Mark className="h-5 w-auto" />
             <span className="text-heading">Forecast</span>
           </span>
           <Link href="/" className="navlink">
@@ -75,6 +75,7 @@ export function Forecast() {
 
             <div className="mt-4">
               <NowPlaying
+                videoId={track.yt}
                 title={displayTitle(track)}
                 artist={displayArtist(track)}
                 elapsed={elapsed}

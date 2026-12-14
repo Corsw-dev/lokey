@@ -31,6 +31,7 @@ export function Deck({
   innerClassName = "",
   playerClassName = "",
   flush = false,
+  header,
   children,
   caption,
 }: {
@@ -41,13 +42,17 @@ export function Deck({
   innerClassName?: string;
   playerClassName?: string;
   flush?: boolean;
+  /** A row above the box (the idle deck's "Up next" line). It is inserted
+   *  before the box, which stays where it is, so the iframe is not touched. */
+  header?: ReactNode;
   /** Over or under the picture, inside the box (the live deck's wave). */
   children?: ReactNode;
-  /** Under the box (the idle deck's "Up next" line). */
+  /** Under the box. */
   caption?: ReactNode;
 }) {
   return (
     <div className={className}>
+      {header}
       <div className={`relative ${innerClassName}`}>
         <YouTubePlayer hostRef={hostRef} flush={flush} className={playerClassName} />
         {children}
@@ -57,11 +62,13 @@ export function Deck({
   );
 }
 
-/** The idle deck's caption: what is warming up behind the live one. */
+/** The idle deck's header row: what is warming up behind the live one. An
+ *  "Up next" overline and the title on one line, truncated. */
 export function UpNext({ track, className = "" }: { track: Track | null; className?: string }) {
   return (
-    <p className={`num truncate text-caption text-ink-3 ${className}`}>
-      Up next{track ? ` · ${displayTitle(track)}` : ""}
+    <p className={`flex h-8 items-center gap-2 overflow-hidden ${className}`}>
+      <span className="shrink-0 text-overline uppercase text-ink-3">Up next</span>
+      {track && <span className="min-w-0 truncate text-label text-ink-2">{displayTitle(track)}</span>}
     </p>
   );
 }
@@ -83,7 +90,7 @@ export function Decks({ decks, className = "" }: { decks: DecksView; className?:
             key={id}
             hostRef={hosts[id]}
             className={onAir ? "order-1 w-full" : "order-2 w-60 max-w-full"}
-            caption={onAir ? null : <UpNext track={next} className="mt-1.5" />}
+            header={onAir ? null : <UpNext track={next} />}
           />
         );
       })}
