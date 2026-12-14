@@ -43,21 +43,27 @@ def sat(h):
 
 
 SURFACES = ["canvas", "surface", "overlay", "well"]
-RULES = [  # (what, foreground tokens, background tokens, minimum ratio)
-    ("text on surfaces", ["ink-1", "ink-2", "ink-3", "accent-strong", "danger", "success"], SURFACES, 4.5),
-    ("text on the now-playing wash", ["ink-1", "ink-2", "ink-3", "accent-strong"], ["accent-wash"], 4.5),
-    ("accent fill with on-accent ink", ["on-accent"], ["accent"], 4.5),
-    ("control edge", ["control"], SURFACES, 3.0),
-    ("focus ring", ["focus"], SURFACES + ["accent-wash"], 3.0),
-    ("accent-strong as a mark (timeline, hook, EQ)", ["accent-strong"], SURFACES + ["accent-wash"], 3.0),
+WASHES = ["accent-wash", "secondary-wash"]
+RULES = [  # (what, foreground tokens, background tokens, minimum ratio, themes it applies to)
+    ("text on surfaces", ["ink-1", "ink-2", "ink-3", "accent-strong", "secondary-strong", "danger"], SURFACES, 4.5, "DN"),
+    ("text on the green wash", ["ink-1", "ink-2", "ink-3", "secondary-strong"], ["secondary-wash"], 4.5, "DN"),
+    ("text on the amber wash", ["ink-1", "ink-2", "ink-3", "accent-strong"], ["accent-wash"], 4.5, "DN"),
+    ("amber fill with on-accent ink", ["on-accent"], ["accent"], 4.5, "DN"),
+    ("green fill with on-secondary ink", ["on-secondary"], ["secondary"], 4.5, "DN"),
+    ("control edge", ["control"], SURFACES, 3.0, "DN"),
+    ("focus ring", ["focus"], SURFACES + WASHES, 3.0, "DN"),
+    ("marks (timeline, hook window, bar, EQ)", ["accent-strong", "secondary-strong"], SURFACES + WASHES + ["hairline"], 3.0, "DN"),
+    ("green fill as a mark (wave, switch)", ["secondary"], SURFACES, 3.0, "N"),
 ]
-SATURATED = ["accent", "accent-strong", "danger", "success"]
+SATURATED = ["accent", "accent-strong", "secondary", "secondary-strong", "danger"]
 
 fails = 0
 rows = []
 for name, sel in (("Day", ":root"), ("Night", ".dark")):
     t = tokens(CSS, sel)
-    for what, fgs, bgs, need in RULES:
+    for what, fgs, bgs, need, themes in RULES:
+        if name[0] not in themes:
+            continue
         for fg in fgs:
             for bg in bgs:
                 r = ratio(t[fg], t[bg])
@@ -69,10 +75,12 @@ for name, sel in (("Day", ":root"), ("Night", ".dark")):
         if sat(t[tok]) >= 0.80:
             fails += 1
             print(f"FAIL {name}: {tok} {t[tok]} saturation {sat(t[tok]):.0%} (must be < 80%)")
-    # Informational: the accent fill against the page. In Day it is below 3:1 on
-    # purpose; the 1px inner edge (--accent-edge) and the ink label carry it.
-    print(f"info {name}: accent fill {t['accent']} on canvas {t['canvas']} = {ratio(t['accent'], t['canvas']):.2f}"
-          f", on surface {ratio(t['accent'], t['surface']):.2f}")
+    # Informational: the fills against the page. In Day they are below 3:1 on
+    # purpose; the ink label, the 1px inner edge (--accent-edge) and the
+    # secondary-strong border on a switch carry them.
+    for fill in ("accent", "secondary"):
+        print(f"info {name}: {fill} fill {t[fill]} on canvas {t['canvas']} = {ratio(t[fill], t['canvas']):.2f}"
+              f", on surface {ratio(t[fill], t['surface']):.2f}")
 
 # The same tokens, byte for byte, in the doc and in the running CSS.
 def norm(s):

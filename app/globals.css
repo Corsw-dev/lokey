@@ -2,13 +2,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ─── Tokens ──────────────────────────────────────────────────────────────────
-   Lokey, Setlist v1.0. Source of truth: DESIGN.md §11. The five blocks between
+   Lokey, Setlist v2. Source of truth: DESIGN.md §11. The five blocks between
    the TOKENS markers must stay identical to that file; scripts/check-contrast.py
    fails if they differ, and re-verifies every colour pair.
 
    :root is Day. .dark is Night, the default lighting: the server renders
    <html class="dark"> and the inline script in layout.tsx removes it when the
-   system (or the footer control) says Day.                                    */
+   system (or the dock/footer control) says Day.                               */
 /* TOKENS:START */
 :root {
   --canvas: #FAFAFA;
@@ -25,8 +25,11 @@
   --on-accent: #09090B;
   --accent-strong: #8A5A14;
   --accent-wash: #FCF2DF;
-  --focus: #18181B;
-  --success: #1F7A4C;
+  --secondary: #4CB782;
+  --on-secondary: #09090B;
+  --secondary-strong: #1B7347;
+  --secondary-wash: #E7F4EC;
+  --focus: #8A5A14;
   --danger: #C42B30;
   --scrim: rgba(9, 9, 11, 0.64);
   --accent-edge: inset 0 0 0 1px rgba(9, 9, 11, 0.16);
@@ -49,8 +52,11 @@
   --on-accent: #09090B;
   --accent-strong: #E6A23C;
   --accent-wash: #241B0C;
+  --secondary: #4CB782;
+  --on-secondary: #09090B;
+  --secondary-strong: #4CB782;
+  --secondary-wash: #0F2419;
   --focus: #E6A23C;
-  --success: #4CB782;
   --danger: #E5868A;
   --scrim: rgba(9, 9, 11, 0.64);
   --accent-edge: none;
@@ -70,14 +76,14 @@
   --text-title--line-height: 1.2;
   --text-title--font-weight: 600;
   --text-title--letter-spacing: -0.02em;
-  --text-heading: 1.125rem;
+  --text-heading: 1rem;
   --text-heading--line-height: 1.35;
   --text-heading--font-weight: 600;
   --text-heading--letter-spacing: -0.01em;
-  --text-body: 1rem;
+  --text-body: 0.9375rem;
   --text-body--line-height: 1.5;
   --text-body-sm: 0.875rem;
-  --text-body-sm--line-height: 1.45;
+  --text-body-sm--line-height: 1.4;
   --text-label: 0.8125rem;
   --text-label--line-height: 1.25;
   --text-label--font-weight: 500;
@@ -89,12 +95,12 @@
   --text-overline--line-height: 1.2;
   --text-overline--font-weight: 600;
   --text-overline--letter-spacing: 0.06em;
-  --text-code: 1.5rem;
+  --text-code: 1.25rem;
   --text-code--line-height: 1.2;
 
-  --radius-control: 10px;
-  --radius-card: 16px;
-  --radius-sheet: 24px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-sheet: 20px;
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -120,8 +126,11 @@
   --color-on-accent: var(--on-accent);
   --color-accent-strong: var(--accent-strong);
   --color-accent-wash: var(--accent-wash);
+  --color-secondary: var(--secondary);
+  --color-on-secondary: var(--on-secondary);
+  --color-secondary-strong: var(--secondary-strong);
+  --color-secondary-wash: var(--secondary-wash);
   --color-focus: var(--focus);
-  --color-success: var(--success);
   --color-danger: var(--danger);
   --color-scrim: var(--scrim);
   --shadow-1: var(--shadow-1);
@@ -133,7 +142,7 @@
 html {
   color-scheme: light;
   scroll-behavior: smooth;
-  scroll-padding-top: 80px;
+  scroll-padding-top: 64px;
 }
 html.dark,
 .dark {
@@ -147,7 +156,7 @@ body {
   font-size: var(--text-body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  accent-color: var(--accent);
+  accent-color: var(--secondary);
   caret-color: var(--accent-strong);
 }
 
@@ -156,9 +165,10 @@ body {
   color: var(--on-accent);
 }
 
+/* One quiet focus ring everywhere: a single 2px outline, 1px off the element. */
 :focus-visible {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 /* The skip link is the first thing a keyboard reaches. */
@@ -167,53 +177,27 @@ body {
   left: 16px;
   top: -64px;
   z-index: 50;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 600;
 }
 .skip:focus {
-  top: 12px;
+  top: 8px;
 }
 
 /* ─── Type ────────────────────────────────────────────────────────────────────
-   Geist for everything people read and tap. Geist Mono, tabular, for every
-   timecode, duration, count and track number. Archivo italic capitals for the
-   big calls only: page heroes, section titles and the "Now playing" tag.
-   Uppercase comes from CSS so the source text (and screen readers) stay in
-   sentence case.                                                              */
+   Geist for everything people read and tap, Geist 600 for page titles. Geist
+   Mono, tabular, for every timecode, duration, count, track number and code.
+   Archivo italic capitals survive only as small broadcast labels (the "Now
+   playing" tag), never as a headline. Uppercase comes from CSS so the source
+   text, and screen readers, stay in sentence case.                            */
 @utility num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-@utility bc-hero {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 800;
-  font-variation-settings: "wdth" 66;
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-  word-spacing: 0.12em;
-  padding-right: 0.06em;
-  text-wrap: balance;
-  font-size: clamp(3.25rem, 8.4vw, 6rem);
-  line-height: 0.88;
-}
-@utility bc-title {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-weight: 800;
-  font-variation-settings: "wdth" 66;
-  text-transform: uppercase;
-  letter-spacing: -0.005em;
-  word-spacing: 0.12em;
-  padding-right: 0.06em;
-  text-wrap: balance;
-  font-size: clamp(2.25rem, 5vw, 3.5rem);
-  line-height: 0.9;
-}
 @utility bc-tag {
   font-family: var(--font-display);
   font-style: italic;
@@ -223,20 +207,22 @@ body {
   letter-spacing: 0.01em;
   word-spacing: 0.2em;
   padding-right: 0.06em;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1;
 }
 
 /* ─── Controls ────────────────────────────────────────────────────────────────
-   One primary per view. Secondary for everything else, ghost for toolbars.
-   44px targets, 10px radius, flat, no glow. Pressed: scale 0.98 + 1px down.   */
+   One amber primary per view. Secondary for everything else, ghost for
+   toolbars. 40px to the eye, 44px to the finger (the ::before pads the hit
+   area). 8px radius, flat, no glow. Pressed: scale 0.98 + 1px down.           */
 @utility btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
   border-radius: var(--radius-control);
   font-size: var(--text-label);
   line-height: 1.25;
@@ -249,6 +235,11 @@ body {
     color 120ms var(--ease-standard),
     border-color 120ms var(--ease-standard);
 
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -2px 0;
+  }
   &:active:not(:disabled, [aria-disabled="true"]) {
     transform: translateY(1px) scale(0.98);
   }
@@ -259,7 +250,6 @@ body {
   }
   /* Loading: the label stays, a 2px bar breathes along the bottom edge. No spinner. */
   &[aria-busy="true"] {
-    position: relative;
     overflow: hidden;
   }
   &[aria-busy="true"]::after {
@@ -309,30 +299,49 @@ body {
   }
 }
 @utility btn-icon {
-  width: 44px;
+  width: 40px;
   padding: 0;
+}
+/* Small: 32px to the eye, still 44px to the finger. */
+@utility btn-sm {
+  min-height: 32px;
+  padding: 0 10px;
+  &::before {
+    inset: -6px 0;
+  }
+  &.btn-icon {
+    width: 32px;
+    padding: 0;
+  }
 }
 
 /* Text link in a header, footer or row: ink-2 until hovered. */
 @utility navlink {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 44px;
+  min-height: 32px;
   color: var(--ink-2);
-  font-size: var(--text-body-sm);
-  line-height: 1.45;
+  font-size: var(--text-label);
+  line-height: 1.25;
   font-weight: 500;
   transition: color 120ms var(--ease-standard);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -6px -4px;
+  }
   &:hover {
     color: var(--ink-1);
   }
 }
 
-/* Field: label above, 48px, well fill, control edge, 16px text everywhere. */
+/* Field: 44px, well fill, 1px control edge, 8px radius, 16px text everywhere.
+   Focus is the global outline, nothing else. */
 @utility field {
   width: 100%;
-  min-height: 48px;
+  min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--control);
   border-radius: var(--radius-control);
@@ -340,22 +349,20 @@ body {
   color: var(--ink-1);
   font-size: 1rem;
   line-height: 1.5;
-  transition: border-color 120ms var(--ease-standard);
   &::placeholder {
     color: var(--ink-3);
   }
-  &:focus {
-    border-color: var(--focus);
-  }
 }
 
-/* Filter chip: pill, 44px target. Selected = accent wash + accent-strong text + a check. */
+/* Filter chip: small and precise, a pill. Selected = green wash + green text.
+   28px to the eye, 44px to the finger. */
 @utility chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: 28px;
+  padding: 0 12px;
   border: 1px solid var(--hairline);
   border-radius: 9999px;
   background: var(--surface);
@@ -367,14 +374,45 @@ body {
   transition:
     background-color 120ms var(--ease-standard),
     color 120ms var(--ease-standard);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -8px -2px;
+  }
   &:hover {
     color: var(--ink-1);
   }
   &[aria-pressed="true"] {
-    background: var(--accent-wash);
-    border-color: var(--accent-strong);
-    color: var(--accent-strong);
+    background: var(--secondary-wash);
+    border-color: var(--secondary-strong);
+    color: var(--secondary-strong);
   }
+}
+
+/* Badge: a label, not a control. 22px, pill, caption type. Neutral outline by
+   default; green wash for playback state and public lists; dashed for "gone". */
+@utility badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: 1;
+  font-weight: 500;
+  white-space: nowrap;
+}
+@utility badge-green {
+  border-color: transparent;
+  background: var(--secondary-wash);
+  color: var(--secondary-strong);
+}
+@utility badge-dashed {
+  border-style: dashed;
+  border-color: var(--control);
 }
 
 /* ─── Now playing ─────────────────────────────────────────────────────────────
@@ -384,8 +422,8 @@ body {
   display: inline-flex;
   align-items: flex-end;
   gap: 2px;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   flex: none;
 }
 .eq > i {
@@ -405,8 +443,8 @@ body {
 .eq[data-on="true"] > i:nth-child(2) { animation-duration: 700ms; animation-delay: -250ms; }
 .eq[data-on="true"] > i:nth-child(3) { animation-duration: 1100ms; animation-delay: -500ms; }
 
-/* The seek bar is a native range input: the drawn track and its accent fill sit
-   under it in Transport.tsx, the input supplies the 44px hit area and the thumb. */
+/* The seek bar is a native range input: the drawn track and its fill sit under
+   it in Transport.tsx, the input supplies the 44px hit area and the thumb. */
 input[type="range"].seek {
   -webkit-appearance: none;
   appearance: none;
@@ -427,16 +465,16 @@ input[type="range"].seek {
 .seek::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 14px;
+  width: 14px;
+  height: 14px;
+  margin-top: 15px;
   border: 0;
   border-radius: 9999px;
   background: var(--ink-1);
 }
 .seek::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border: 0;
   border-radius: 9999px;
   background: var(--ink-1);
@@ -446,11 +484,11 @@ input[type="range"].seek {
 }
 .seek:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 .seek:focus-visible::-moz-range-thumb {
   outline: 2px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 .seek:disabled {
   cursor: not-allowed;
@@ -472,7 +510,8 @@ input[type="range"].seek {
 
 /* ─── Motion ──────────────────────────────────────────────────────────────────
    120ms press/hover, 200ms small enters, 320ms page-level. The only perpetual
-   loops are the EQ glyph while playing and the loading bar while busy.        */
+   loops are the EQ glyph and the centre wave while playing, and the loading
+   bar while busy.                                                             */
 @keyframes rise {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
