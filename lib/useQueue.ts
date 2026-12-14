@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Track } from "./queue";
 import { activeCue, displayArtist, displayTitle, hasCue, playWindow, step } from "./player";
-import { useHook, setHook } from "./useHook";
+import { useHook, setHook, readHook } from "./useHook";
 import { setPlayhead } from "./playhead";
 import { useDecks } from "./useDecks";
 import { fetchAutoCue } from "./autoCue";
@@ -70,8 +70,10 @@ export function useQueue(tracks: Track[], { autoPick = false }: { autoPick?: boo
     return () => book.stop();
   }, [book]);
   useEffect(() => {
-    book.prefetch(tracks, index, autoOn, now);
-  }, [book, tracks, index, autoOn, now]);
+    // `autoOn` is still the server's `true` on the very first client render, so
+    // the switch is read from storage here: hooks off must mean no requests.
+    book.prefetch(tracks, index, autoPick && readHook(), now);
+  }, [book, tracks, index, autoPick, hook, now]);
 
   const win = playWindow(live, hook, yt.duration);
   const offset = win.cued ? win.start : 0;
