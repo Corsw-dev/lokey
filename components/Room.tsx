@@ -31,6 +31,8 @@ export function Room({ title, tracks, note, back, editor }: Props) {
       title={title}
       railTitle={
         <>
+          {/* The header truncates a long name on a phone; here it is in full. */}
+          <span className="mb-1 block font-sans text-body font-medium text-ink-1 lg:hidden">{title}</span>
           {note && <span>{note} · </span>}
           {tracks.length} tracks
         </>
