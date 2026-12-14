@@ -1,15 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Track } from "./queue";
-import { displayArtist, displayTitle, hasCue, playWindow, step } from "./player";
-import { useHook, setHook } from "./useHook";
+import { activeCue, displayArtist, displayTitle, hasCue, playWindow, step } from "./player";
+import { useHook, setHook, readHook } from "./useHook";
 import { setPlayhead } from "./playhead";
 import { useDecks } from "./useDecks";
+import { fetchAutoCue } from "./autoCue";
+import { AutoCueBook } from "./autoCues";
 
 /** Queue state, keyboard, Media Session, and dead-track recovery — everything
- *  every page shares. The markup is where the pages actually differ. */
-export function useQueue(tracks: Track[]) {
+ *  every page shares. The markup is where the pages actually differ.
+ *
+ *  `autoPick` is opt-in: only playlist pages pass it. The main rotation and the
+ *  forecast rooms are long sets and mixes, which are never auto-cut. With it on
+ *  (and hooks on), tracks that have no hand-set cue get one from `lib/autoCue.ts`:
+ *  see `AutoCueBook` for what is asked and when an answer may be used. */
+export function useQueue(tracks: Track[], { autoPick = false }: { autoPick?: boolean } = {}) {
   const [index, setIndex] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -43,13 +50,40 @@ export function useQueue(tracks: Track[]) {
   // `elapsed`, `duration` and `seek` below are hook-relative, so no page has to
   // know. A track without a cue (all of the curated QUEUE) comes through as is.
   const hook = useHook();
-  const win = playWindow(track, hook, yt.duration);
+
+  // Auto-picked hooks. `effective` is the list with those cues folded in, and it
+  // is THAT list the engine and the window maths below get. A hand-set cue is
+  // never replaced, and a cue that arrives while its track is already playing is
+  // held back (see AutoCueBook) so the song in your ears is not yanked.
+  const [book] = useState(() => new AutoCueBook(fetchAutoCue));
+  const found = useSyncExternalStore(book.subscribe, book.snapshot, () => 0);
+  const autoOn = autoPick && hook;
+  const effective = useMemo(
+    () => book.effective(tracks, track.yt, autoOn),
+    // `found` is what changes when an answer lands: it is not read, it is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [book, found, tracks, track.yt, autoOn],
+  );
+  const live = effective[index] ?? effective[0];
+  useEffect(() => {
+    book.start();
+    return () => book.stop();
+  }, [book]);
+  useEffect(() => {
+    // `autoOn` is still the server's `true` on the very first client render, so
+    // the switch is read from storage here: hooks off must mean no requests.
+    book.prefetch(tracks, index, autoPick && readHook(), now);
+  }, [book, tracks, index, autoPick, hook, now]);
+
+  const win = playWindow(live, hook, yt.duration);
   const offset = win.cued ? win.start : 0;
   const span = Math.max(win.end - win.start, 0);
   const elapsed = win.cued ? Math.min(Math.max(yt.elapsed - offset, 0), span) : yt.elapsed;
   const duration = win.cued ? span : yt.duration;
   const { seek: seekVideo } = yt;
   const seek = useCallback((seconds: number) => seekVideo(seconds + offset), [seekVideo, offset]);
+  // For the UI: the window that is playing, and whether a person or auto-pick set it.
+  const cue = activeCue(live, hook, yt.duration, !hasCue(track));
 
   // A new list is a new queue. Adjusted during render rather than in an effect
   // so the first paint is already on track 0 — no flash of the old room's song.
@@ -65,8 +99,8 @@ export function useQueue(tracks: Track[]) {
   // Tell the engine what is wanted. It works out for itself whether that is
   // nothing (it is already there), a crossfade (the next track), or a hard cut.
   useEffect(() => {
-    sync({ tracks, index, hook }, started.current);
-  }, [sync, ready, tracks, index, hook]);
+    sync({ tracks: effective, index, hook }, started.current);
+  }, [sync, ready, effective, index, hook]);
 
   // Tells the hook editor which video this is and how to read its playhead.
   useEffect(() => {
@@ -183,6 +217,10 @@ export function useQueue(tracks: Track[]) {
     pick,
     hook,
     setHook,
-    hasCue: hasCue(track),
+    hasCue: hasCue(live),
+    /** The hook playing on the current track, or null: hooks off, no cue, or its
+     *  end not known yet. `auto` is true when auto-pick found it, false when a
+     *  person set it. Seconds in the video's own time. */
+    cue,
   };
 }

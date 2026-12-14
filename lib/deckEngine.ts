@@ -272,10 +272,13 @@ export class DeckEngine {
     this.on.tick?.(seconds, this.live.player?.getDuration() ?? 0);
   }
 
-  /** The live deck's playhead, absolute. */
+  /** The live deck's playhead, absolute. Until the deck has really started on
+   *  this track, `getCurrentTime()` can still be the previous video's, so the
+   *  track is reported at its start, which is where it is. */
   now(): number {
     const live = this.live;
-    return live.apiReady && live.player ? live.player.getCurrentTime() : 0;
+    if (!live.apiReady || !live.player || !live.target) return 0;
+    return this.liveStarted ? live.player.getCurrentTime() : live.target.start;
   }
 
   /** Test and debug aid. */

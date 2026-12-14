@@ -46,6 +46,11 @@ export function setHook(on: boolean) {
   for (const listener of listeners) listener();
 }
 
+/** The switch right now, read from storage. For effects: `useHook()` answers
+ *  `true` during hydration whatever is stored, and an effect that runs on that
+ *  first commit would act on it. */
+export const readHook = getSnapshot;
+
 export function useHook(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }

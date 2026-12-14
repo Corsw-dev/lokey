@@ -10,6 +10,7 @@ import {
   displayTitle,
   hasCue,
   playWindow,
+  activeCue,
   parseClock,
   fmtWindow,
 } from "./player.ts";
@@ -146,4 +147,20 @@ test("fmtWindow reads as a range", () => {
   assert.equal(fmtWindow({ start: 72 }), "1:12 to end");
   assert.equal(fmtWindow({ end: 112 }), "0:00 to 1:52");
   assert.equal(fmtWindow({}), null);
+});
+
+test("activeCue is the playing window, tagged hand-set or auto", () => {
+  assert.deepEqual(activeCue({ start: 72, end: 112 }, true, 240, false), { start: 72, end: 112, auto: false });
+  assert.deepEqual(activeCue({ start: 37, end: 84 }, true, 240, true), { start: 37, end: 84, auto: true });
+  // clamped to the video, like the seek bar
+  assert.deepEqual(activeCue({ start: 72, end: 999 }, true, 240, false), { start: 72, end: 240, auto: false });
+  assert.deepEqual(activeCue({ end: 40 }, true, 240, false), { start: 0, end: 40, auto: false });
+});
+
+test("activeCue is null with hooks off, no cue, or an end that is not known yet", () => {
+  assert.equal(activeCue({ start: 72, end: 112 }, false, 240, false), null);
+  assert.equal(activeCue({}, true, 240, false), null);
+  assert.equal(activeCue({}, true, 240, true), null);
+  assert.equal(activeCue({ start: 72 }, true, 0, false), null, "open-ended cue before the duration loads");
+  assert.deepEqual(activeCue({ start: 72 }, true, 240, false), { start: 72, end: 240, auto: false });
 });
