@@ -9,6 +9,7 @@ import { Backdrop } from "./Backdrop";
 import { Mark } from "./Mark";
 import { YouTubePlayer } from "./YouTubePlayer";
 import { Seek, Controls } from "./Transport";
+import { HookSwitch } from "./HookSwitch";
 
 const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
 
@@ -73,6 +74,8 @@ export function Room({ title, tracks, note, back, editor }: Props) {
               onToggle={toggle}
             />
           </div>
+
+          <HookSwitch tracks={tracks} />
 
           <p role="status" aria-live="polite" className="mt-3 min-h-4 text-center text-xs text-ink-faint">
             {notice}

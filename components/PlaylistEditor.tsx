@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { TITLE_MAX, TRACKS_MAX, type StoredTrack } from "@/lib/playlists";
+import { TITLE_MAX, TRACKS_MAX, withCue, type StoredTrack } from "@/lib/playlists";
 import { tracksFromLink } from "@/lib/addTracks";
 import { useSavedPlaylists } from "@/lib/savedPlaylists";
+import { HookEditor } from "./HookEditor";
 
 const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
 const field =
@@ -132,7 +133,7 @@ export function PlaylistEditor({
         {tracks.map((t, i) => (
           <li
             key={`${t.v}-${i}`}
-            className="flex items-baseline gap-3 border-b border-line-soft py-2.5"
+            className="flex flex-wrap items-baseline gap-3 border-b border-line-soft py-2.5"
           >
             <span className={`${label} w-5 shrink-0 text-ink-faint`}>
               {String(i + 1).padStart(2, "0")}
@@ -145,6 +146,10 @@ export function PlaylistEditor({
             >
               Remove
             </button>
+            <HookEditor
+              track={t}
+              onChange={(cue) => setTracks((list) => list.map((x, j) => (j === i ? withCue(x, cue) : x)))}
+            />
           </li>
         ))}
       </ol>
