@@ -1,0 +1,43 @@
+import { fmt } from "@/lib/player";
+
+type Props = {
+  /** Hook window, in seconds. */
+  start: number;
+  end: number;
+  /** Track length, in seconds. Renders nothing until it is known. */
+  duration: number;
+};
+
+/** The hook strip: a track timeline with the hook window in accent and mono
+ *  timecodes under it. It is a picture of data, so it carries a text
+ *  alternative ("Hook 1:12 to 1:52 of 3:48"). No waveform: we have no audio
+ *  data, and a drawn one would be invented. */
+export function HookStrip({ start, end, duration }: Props) {
+  if (!Number.isFinite(duration) || duration <= 0) return null;
+
+  const from = Math.min(Math.max(start, 0), duration);
+  const to = Math.min(Math.max(end, from), duration);
+  const left = (from / duration) * 100;
+  const width = ((to - from) / duration) * 100;
+
+  return (
+    <figure className="m-0">
+      <div
+        role="img"
+        aria-label={`Hook ${fmt(from)} to ${fmt(to)} of ${fmt(duration)}`}
+        className="h-2 overflow-hidden rounded-full bg-hairline"
+      >
+        <span
+          className="block h-full rounded-full bg-accent-strong"
+          style={{ marginLeft: `${left}%`, width: `${width}%`, minWidth: 4 }}
+        />
+      </div>
+      <figcaption aria-hidden="true" className="num mt-1 flex justify-between text-caption">
+        <span className="text-accent-strong">
+          {fmt(from)}–{fmt(to)}
+        </span>
+        <span className="text-ink-3">{fmt(duration)}</span>
+      </figcaption>
+    </figure>
+  );
+}

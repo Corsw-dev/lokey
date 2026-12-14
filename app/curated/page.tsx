@@ -22,13 +22,11 @@ export default async function CuratedPage() {
       heading="Curated"
       subtitle="Rooms we put together by hand"
       rooms={await listCurated()}
-      empty={
-        dbConfigured
-          ? "Nothing here yet. The first curated room is on its way."
-          : "Curated rooms need a database. Not configured yet."
-      }
-      nav={{ href: "/global", label: "Global →" }}
-      footer={{ href: "/forecast", label: "Forecast →" }}
+      empty="Nothing here yet. The first curated room is on its way."
+      // No database is a failure to load, not an empty list.
+      error={dbConfigured ? undefined : "Curated rooms can't load right now. Try again in a minute."}
+      nav={{ href: "/global", label: "Global" }}
+      footer={{ href: "/forecast", label: "Forecast" }}
     />
   );
 }

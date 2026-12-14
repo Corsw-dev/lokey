@@ -21,13 +21,11 @@ export default async function GlobalPage() {
       heading="Global"
       subtitle="Playlists people chose to share"
       rooms={await listGlobal()}
-      empty={
-        dbConfigured
-          ? "Nobody has listed one yet. Make one and tick Show in Global."
-          : "Global playlists need a database. Not configured yet."
-      }
-      nav={{ href: "/playlists", label: "Make one →" }}
-      footer={{ href: "/curated", label: "Curated →" }}
+      empty="Nobody has listed one yet. Make one and tick Show in Global."
+      // No database is a failure to load, not an empty list.
+      error={dbConfigured ? undefined : "Global playlists can't load right now. Try again in a minute."}
+      nav={{ href: "/playlists", label: "Make one" }}
+      footer={{ href: "/curated", label: "Curated" }}
     />
   );
 }

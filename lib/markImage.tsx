@@ -1,8 +1,13 @@
+import { NIGHT } from "./theme";
+
 /** The door-ajar mark, drawn for Satori (`next/og`) rather than as SVG.
  *
  *  Satori has no `<path>` support, so the mark is rebuilt from two positioned
  *  boxes. Kept here rather than copied into each icon route, because three
  *  drifting copies of a logo is how a brand ends up with three logos.
+ *
+ *  One colour: the Night canvas tile with the mark in Night ink. The literals
+ *  live in `lib/theme.ts`, because generated icons cannot read CSS variables.
  *
  *  `scale` is the fraction of the canvas the mark occupies. PWA icons want it
  *  small enough that a maskable circle crop can't clip the mark — the safe zone
@@ -23,7 +28,7 @@ export function markImage(size: number, scale = 0.55) {
         width: "100%",
         height: "100%",
         display: "flex",
-        background: "#0C0A09",
+        background: NIGHT.canvas,
         position: "relative",
       }}
     >
@@ -35,7 +40,7 @@ export function markImage(size: number, scale = 0.55) {
           width: doorW,
           height: h,
           borderRadius: radius,
-          background: "#F7F4EF",
+          background: NIGHT.ink,
         }}
       />
       <div
@@ -46,7 +51,7 @@ export function markImage(size: number, scale = 0.55) {
           width: edgeW,
           height: h,
           borderRadius: radius,
-          background: "#F7F4EF",
+          background: NIGHT.ink,
         }}
       />
     </div>

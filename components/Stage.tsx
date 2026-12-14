@@ -2,19 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { QUEUE, SPOTIFY } from "@/lib/queue";
-import { BACKDROPS, backdropFor } from "@/lib/backdrops";
 import { useQueue } from "@/lib/useQueue";
 import { displayArtist, displayTitle } from "@/lib/player";
-import { Backdrop } from "./Backdrop";
-import { Mark } from "./Mark";
+import { NowPlaying } from "./NowPlaying";
+import { SiteFooter, SiteHeader, pageFrame } from "./SiteChrome";
 import { YouTubePlayer } from "./YouTubePlayer";
 import { Seek, Controls } from "./Transport";
 
-const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
-
 export function Stage() {
-  const { hostRef, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
+  const { hostRef, ready, playing, elapsed, duration, track, notice, skip, toggle, seek } =
     useQueue(QUEUE);
 
   // Client-side only: the server has no idea what time it is where you are,
@@ -31,92 +29,69 @@ export function Stage() {
   }, []);
 
   return (
-    <>
-      {/* The room changes with the record. */}
-      <Backdrop
-        id="room"
-        sources={backdropFor(BACKDROPS.room, index)}
-        scrim="from-black/60 via-black/42 to-black/88"
+    <div className="flex min-h-dvh flex-col">
+      <SiteHeader
+        links={[
+          { href: "/curated", label: "Curated" },
+          { href: "/playlists", label: "Playlists" },
+          {
+            href: `https://open.spotify.com/playlist/${SPOTIFY.id}`,
+            label: "Spotify",
+            external: true,
+            hideOnMobile: true,
+          },
+        ]}
       />
 
-      <div className="relative flex min-h-dvh flex-col px-6 py-6 sm:px-10">
-        <header className={`${label} flex items-center justify-between gap-4 text-ink-muted`}>
-          <span className="tabular-nums">{clock}</span>
-
-          <span className="hidden items-center gap-2 sm:flex">
-            <span
-              aria-hidden="true"
-              className={`size-1.5 rounded-full bg-emerald-400 ${playing ? "animate-[dotPulse_1.8s_ease-in-out_infinite]" : "opacity-50"}`}
-            />
-            {QUEUE.length} in rotation
-          </span>
-
-          <nav className="flex gap-5">
-            <Link href="/curated" className="transition-colors hover:text-ink">
-              Curated
-            </Link>
-            <Link href="/playlists" className="transition-colors hover:text-ink">
-              Playlists
-            </Link>
-            <a
-              href={`https://open.spotify.com/playlist/${SPOTIFY.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="hidden transition-colors hover:text-ink sm:inline"
-            >
-              Spotify ↗
-            </a>
-          </nav>
-        </header>
-
-        <div className="flex flex-1 flex-col items-center justify-center py-10">
-          <Mark className="rise h-8 w-auto text-ink/75 [filter:drop-shadow(0_2px_18px_rgba(0,0,0,0.6))]" />
-          <h1
-            className="rise mt-6 text-center font-serif text-[clamp(3rem,11vw,8rem)] leading-[0.84] tracking-[-0.02em] [text-shadow:0_2px_50px_rgba(0,0,0,0.65)]"
-            style={{ animationDelay: "80ms" }}
-          >
-            Lokey
-          </h1>
-        </div>
+      <main id="main" className={`${pageFrame("wide")} flex flex-1 flex-col gap-8 py-8 sm:py-12`}>
+        <section className="rise">
+          <p className="num text-caption text-ink-3">
+            {[clock, `${QUEUE.length} in rotation`].filter(Boolean).join(" · ")}
+          </p>
+          <h1 className="bc-hero mt-3 text-ink-1">Slow R&amp;B, sessions &amp; sets</h1>
+        </section>
 
         {/* The player is visible and stays visible — see YouTubePlayer for why. */}
-        <div className="rise mx-auto w-full max-w-5xl" style={{ animationDelay: "200ms" }}>
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
-            <YouTubePlayer hostRef={hostRef} className="sm:w-[380px] sm:shrink-0" />
+        <section
+          aria-label="Player"
+          className="rise overflow-hidden rounded-card border border-hairline bg-surface shadow-1 sm:grid sm:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]"
+          style={{ animationDelay: "80ms" }}
+        >
+          <YouTubePlayer hostRef={hostRef} flush />
 
-            <div className="flex min-w-0 flex-1 flex-col gap-5">
-              <div className="min-w-0">
-                <p className="truncate text-[15px] leading-tight">{displayTitle(track)}</p>
-                <p className={`${label} mt-1.5 truncate text-ink-faint`}>{displayArtist(track)}</p>
-              </div>
-              <Controls
-                playing={playing}
-                ready={ready}
-                onPrev={() => skip(-1)}
-                onNext={() => skip(1)}
-                onToggle={toggle}
-              />
-            </div>
+          <div className="flex min-w-0 flex-col justify-between gap-4 p-4 sm:p-5">
+            <NowPlaying
+              title={displayTitle(track)}
+              artist={displayArtist(track)}
+              elapsed={elapsed}
+              duration={duration}
+              playing={playing}
+            />
+            <Seek id="seek-room" elapsed={elapsed} duration={duration} onSeek={seek} times={false} />
+            <Controls
+              playing={playing}
+              ready={ready}
+              onPrev={() => skip(-1)}
+              onNext={() => skip(1)}
+              onToggle={toggle}
+            />
           </div>
+        </section>
 
-          <div className="mt-5">
-            <Seek id="seek-room" elapsed={elapsed} duration={duration} onSeek={seek} />
-          </div>
-        </div>
-
-        <p role="status" aria-live="polite" className="mt-2 min-h-4 text-center text-xs text-ink-faint">
+        <p role="status" aria-live="polite" className="min-h-5 text-body-sm text-ink-2">
           {notice}
         </p>
+      </main>
 
-        <footer className={`${label} mt-3 flex items-center justify-between gap-4 text-ink-faint`}>
-          <Link href="/forecast" className="transition-colors hover:text-ink">
-            Forecast →
-          </Link>
-          <a href="https://scenestudio.corsw.com" className="transition-colors hover:text-ink">
-            Scene
-          </a>
-        </footer>
-      </div>
-    </>
+      <SiteFooter>
+        <Link href="/forecast" className="navlink">
+          Forecast
+          <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+        <a href="https://scenestudio.corsw.com" className="navlink">
+          Scene
+        </a>
+      </SiteFooter>
+    </div>
   );
 }

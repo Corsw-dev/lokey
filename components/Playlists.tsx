@@ -1,17 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Mark } from "./Mark";
-import { Backdrop } from "./Backdrop";
+import { CircleAlert } from "lucide-react";
+import { EmptyState, plainError } from "./States";
+import { SiteFooter, SiteHeader, pageFrame } from "./SiteChrome";
 import { isShareCode, TITLE_MAX, TRACKS_MAX, type StoredTrack } from "@/lib/playlists";
 import { tracksFromLink } from "@/lib/addTracks";
 import { rememberPlaylist, useSavedPlaylists, type Saved } from "@/lib/savedPlaylists";
 
-const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
-const field =
-  "w-full rounded-lg border border-line bg-white/[0.04] px-3 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-ink/40 focus:outline-none";
-const button = `${label} rounded-full px-4 py-2.5 transition-colors disabled:opacity-40`;
+// Mounted after hydration: the saved list lives in localStorage, so the server
+// and the first client render both see it empty. Without this the empty state
+// would flash for returning visitors.
+const noop = () => () => {};
 
 export function Playlists() {
   const mine = useSavedPlaylists();
@@ -23,6 +24,18 @@ export function Playlists() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<(Saved & { listed: boolean }) | null>(null);
+  const [copied, setCopied] = useState(false);
+  const hydrated = useSyncExternalStore(noop, () => true, () => false);
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Couldn't copy that. Select the code and copy it by hand.");
+    }
+  }
 
   async function add() {
     setError(null);
@@ -39,7 +52,7 @@ export function Playlists() {
       if (name && !title.trim()) setTitle(name.slice(0, TITLE_MAX));
       setUrl("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not add that.");
+      setError(plainError(e, "Could not add that."));
     } finally {
       setBusy(false);
     }
@@ -63,7 +76,7 @@ export function Playlists() {
       setTitle("");
       setListed(false);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Could not save that.");
+      setError(plainError(e, "Could not save that."));
     } finally {
       setBusy(false);
     }
@@ -89,63 +102,50 @@ export function Playlists() {
   }
 
   return (
-    <>
-      <Backdrop id="cover" />
+    <div className="flex min-h-dvh flex-col">
+      <SiteHeader
+        size="narrow"
+        links={[
+          { href: "/global", label: "Global" },
+          { href: "/curated", label: "Curated" },
+        ]}
+      />
 
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-6 py-6 sm:px-10">
-        <header className={`${label} flex items-center justify-between gap-4 text-ink-muted`}>
-          <Link href="/" className="flex items-center gap-2 text-ink transition-opacity hover:opacity-70">
-            <Mark className="size-3.5" />
-            Lokey
-          </Link>
-          <nav className="flex gap-5">
-            <Link href="/global" className="transition-colors hover:text-ink">
-              Global →
-            </Link>
-            <Link href="/curated" className="transition-colors hover:text-ink">
-              Curated →
-            </Link>
-          </nav>
-        </header>
-
-        <div className="py-12">
-          <h1 className="text-center font-serif text-[clamp(2.25rem,8vw,4.5rem)] leading-tight tracking-[-0.02em]">
-            Playlists
-          </h1>
-          <p className={`${label} mt-4 text-center text-ink-faint`}>
-            YouTube or Spotify links · get a code · send it on
-          </p>
-        </div>
+      <main id="main" className={`${pageFrame("narrow")} flex-1 py-8 sm:py-12`}>
+        <h1 className="bc-title text-ink-1">Playlists</h1>
+        <p className="mt-3 text-body text-ink-2">YouTube or Spotify links · get a code · send it on</p>
 
         {created && (
-          <div className="mb-10 rounded-xl border border-line bg-white/[0.04] p-5 text-center">
-            <p className={`${label} text-ink-faint`}>Share this</p>
-            <p className="mt-2 font-mono text-2xl tracking-[0.2em] text-ink">{created.code}</p>
-            <div className="mt-4 flex justify-center gap-5">
+          <section aria-label="Your new playlist" className="mt-8 rounded-card border border-hairline bg-surface p-4 shadow-1 sm:p-5">
+            <p className="text-overline uppercase text-ink-3">Share this</p>
+            <p className="num mt-2 text-code tracking-[0.12em] text-ink-1">{created.code}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => navigator.clipboard?.writeText(created.code)}
-                className={`${button} bg-ink text-floor hover:opacity-85`}
+                onClick={() => void copy(created.code)}
+                className="btn btn-secondary"
               >
-                Copy code
+                {copied ? "Copied" : "Copy code"}
               </button>
-              <Link href={`/p/${created.code}`} className={`${button} text-ink-muted hover:text-ink`}>
+              <Link href={`/p/${created.code}`} className="btn btn-ghost">
                 Open it
               </Link>
             </div>
-            <p className="mt-4 text-xs text-ink-faint">
+            <p className="mt-4 text-caption text-ink-3">
               Anyone with the code can listen{created.listed ? ", and it's listed in Global" : ""}. Editing rights live in this browser only — clear your
               site data and they are gone for good, because there is no account to recover them from.
             </p>
-          </div>
+          </section>
         )}
 
         {/* Build */}
-        <section>
-          <h2 className={`${label} text-ink-faint`}>New playlist</h2>
+        <section className="mt-10">
+          <h2 className="text-heading text-ink-1">New playlist</h2>
           <div className="mt-3 flex gap-2">
             <input
-              className={field}
+              id="paste-link"
+              className="field"
+              aria-label="YouTube or Spotify link"
               placeholder="Paste a YouTube or Spotify link"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
@@ -160,7 +160,8 @@ export function Playlists() {
               type="button"
               onClick={() => void add()}
               disabled={busy || !url}
-              className={`${button} shrink-0 bg-ink text-floor hover:opacity-85`}
+              aria-busy={busy}
+              className="btn btn-secondary shrink-0"
             >
               Add
             </button>
@@ -168,23 +169,24 @@ export function Playlists() {
 
           {draft.length > 0 && (
             <>
-              <ol className="mt-4 border-t border-line-soft">
+              <ol className="mt-4 border-b border-hairline">
                 {draft.map((t, i) => (
                   <li
                     key={`${t.v}-${i}`}
-                    className="flex items-baseline gap-3 border-b border-line-soft py-2.5"
+                    className="flex items-center gap-3 border-t border-hairline py-2"
                   >
-                    <span className={`${label} w-5 shrink-0 text-ink-faint`}>
+                    <span className="num w-6 shrink-0 text-caption text-ink-3">
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-ink-muted">{t.t}</span>
-                      <span className={`${label} mt-1 block truncate text-ink-faint`}>{t.a}</span>
+                      <span className="block truncate text-body-sm font-medium text-ink-1">{t.t}</span>
+                      <span className="block truncate text-caption text-ink-2">{t.a}</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setDraft((d) => d.filter((_, j) => j !== i))}
-                      className={`${label} shrink-0 text-ink-faint transition-colors hover:text-ink`}
+                      aria-label={`Remove ${t.t}`}
+                      className="btn btn-ghost shrink-0"
                     >
                       Remove
                     </button>
@@ -194,7 +196,8 @@ export function Playlists() {
 
               <div className="mt-4 flex gap-2">
                 <input
-                  className={field}
+                  className="field"
+                  aria-label="Playlist name"
                   placeholder="Name it"
                   maxLength={TITLE_MAX}
                   value={title}
@@ -204,17 +207,18 @@ export function Playlists() {
                   type="button"
                   onClick={() => void create()}
                   disabled={busy || !title.trim() || draft.length === 0}
-                  className={`${button} shrink-0 bg-ink text-floor hover:opacity-85`}
+                  aria-busy={busy}
+                  className="btn btn-primary shrink-0"
                 >
                   Create
                 </button>
               </div>
-              <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
+              <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-body-sm text-ink-2">
                 <input
                   type="checkbox"
                   checked={listed}
                   onChange={(e) => setListed(e.target.checked)}
-                  className="accent-current"
+                  className="size-5"
                 />
                 Show in Global — anyone browsing Lokey can find it
               </label>
@@ -223,11 +227,12 @@ export function Playlists() {
         </section>
 
         {/* Import */}
-        <section className="mt-12">
-          <h2 className={`${label} text-ink-faint`}>Have a code?</h2>
+        <section className="mt-10">
+          <h2 className="text-heading text-ink-1">Have a code?</h2>
           <div className="mt-3 flex gap-2">
             <input
-              className={`${field} font-mono uppercase tracking-[0.2em]`}
+              className="field num uppercase tracking-[0.12em]"
+              aria-label="Playlist code"
               placeholder="ABCDE12345"
               maxLength={10}
               value={code}
@@ -243,43 +248,71 @@ export function Playlists() {
               type="button"
               onClick={() => void importCode()}
               disabled={busy || !code}
-              className={`${button} shrink-0 text-ink-muted hover:text-ink`}
+              aria-busy={busy}
+              className="btn btn-secondary shrink-0"
             >
               Import
             </button>
           </div>
         </section>
 
-        <p role="status" aria-live="polite" className="mt-4 min-h-5 text-sm text-ink-faint">
-          {error}
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-4 flex min-h-6 items-start gap-2 text-body-sm text-danger"
+        >
+          {error && (
+            <>
+              <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0" />
+              {error}
+            </>
+          )}
         </p>
 
         {/* Yours */}
-        {mine.length > 0 && (
+        {hydrated && (
           <section className="mt-8">
-            <h2 className={`${label} text-ink-faint`}>Yours</h2>
-            <ul className="mt-3 border-t border-line-soft">
-              {mine.map((p) => (
-                <li key={p.code}>
-                  <Link
-                    href={`/p/${p.code}`}
-                    className="group flex items-baseline justify-between gap-4 border-b border-line-soft py-3"
+            <h2 className="text-heading text-ink-1">Yours</h2>
+            {mine.length > 0 ? (
+              <ul className="mt-3 border-b border-hairline">
+                {mine.map((p) => (
+                  <li key={p.code} className="border-t border-hairline">
+                    <Link
+                      href={`/p/${p.code}`}
+                      className="flex min-h-12 items-center justify-between gap-4 px-2 py-2 transition-colors hover:bg-well"
+                    >
+                      <span className="min-w-0 truncate text-body-sm font-medium text-ink-1">
+                        {p.title}
+                      </span>
+                      <span className="num shrink-0 text-caption text-ink-3">{p.code}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                action={
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById("paste-link")?.focus()}
+                    className="btn btn-secondary"
                   >
-                    <span className="truncate text-sm text-ink-muted group-hover:text-ink">
-                      {p.title}
-                    </span>
-                    <span className={`${label} shrink-0 text-ink-faint`}>{p.code}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                    Paste a link
+                  </button>
+                }
+              >
+                Playlists you make or import show up here.
+              </EmptyState>
+            )}
           </section>
         )}
+      </main>
 
-        <footer className={`${label} mt-auto pt-10 text-center text-ink-faint`}>
+      <SiteFooter size="narrow">
+        <span className="text-caption text-ink-3">
           Unlisted unless you tick Show in Global. Otherwise a playlist exists only at its code.
-        </footer>
-      </div>
-    </>
+        </span>
+      </SiteFooter>
+    </div>
   );
 }

@@ -1,56 +1,62 @@
 import Link from "next/link";
-import { Mark } from "./Mark";
-import { Backdrop } from "./Backdrop";
+import { ArrowRight } from "lucide-react";
 import type { Playlist } from "@/lib/store";
-
-const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
+import { EmptyState, ErrorState } from "./States";
+import { SiteFooter, SiteHeader, pageFrame } from "./SiteChrome";
 
 type Props = {
   heading: string;
   subtitle: string;
   rooms: Playlist[];
+  /** What to say when the list is genuinely empty. */
   empty: string;
+  /** When set, the list could not be loaded: shown as an error, never as `empty`. */
+  error?: string;
   nav: { href: string; label: string };
   footer: { href: string; label: string };
 };
 
-/** The list page /curated and /global share: a heading and a column of rooms. */
-export function PlaylistIndex({ heading, subtitle, rooms, empty, nav, footer }: Props) {
+/** The list page /curated and /global share: a heading and a column of rooms.
+ *  Rows, not cards: it is a dense list, and the whole row is the link. */
+export function PlaylistIndex({ heading, subtitle, rooms, empty, error, nav, footer }: Props) {
   return (
-    <>
-      <Backdrop id="cover" />
+    <div className="flex min-h-dvh flex-col">
+      <SiteHeader size="narrow" links={[nav]} />
 
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-6 py-6 sm:px-10">
-        <header className={`${label} flex items-center justify-between gap-4 text-ink-muted`}>
-          <Link href="/" className="flex items-center gap-2 text-ink transition-opacity hover:opacity-70">
-            <Mark className="size-3.5" />
-            Lokey
-          </Link>
-          <Link href={nav.href} className="transition-colors hover:text-ink">
-            {nav.label}
-          </Link>
-        </header>
+      <main id="main" className={`${pageFrame("narrow")} flex-1 py-8 sm:py-12`}>
+        <h1 className="bc-title text-ink-1">{heading}</h1>
+        <p className="mt-3 text-body text-ink-2">{subtitle}</p>
 
-        <div className="flex flex-1 flex-col justify-center py-14">
-          <h1 className="text-center font-serif text-[clamp(2.25rem,8vw,4.5rem)] leading-tight tracking-[-0.02em]">
-            {heading}
-          </h1>
-          <p className={`${label} mt-4 text-center text-ink-faint`}>{subtitle}</p>
-
-          {rooms.length === 0 ? (
-            <p className="mt-12 text-center text-sm text-ink-muted">{empty}</p>
+        <div className="mt-8">
+          {error ? (
+            <ErrorState>{error}</ErrorState>
+          ) : rooms.length === 0 ? (
+            <EmptyState
+              action={
+                <Link href={nav.href} className="btn btn-secondary">
+                  {nav.label}
+                  <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                </Link>
+              }
+            >
+              {empty}
+            </EmptyState>
           ) : (
-            <ul className="mt-12 border-t border-line-soft">
-              {rooms.map((room) => (
-                <li key={room.code}>
+            <ul className="border-b border-hairline">
+              {rooms.map((room, i) => (
+                <li
+                  key={room.code}
+                  className="rise border-t border-hairline"
+                  style={{ animationDelay: `${Math.min(i, 7) * 30}ms` }}
+                >
                   <Link
                     href={`/p/${room.code}`}
-                    className="group flex items-baseline justify-between gap-4 border-b border-line-soft py-4 transition-colors"
+                    className="flex min-h-14 items-center justify-between gap-4 px-2 py-3 transition-colors hover:bg-well"
                   >
-                    <span className="truncate text-[15px] text-ink-muted group-hover:text-ink">
+                    <span className="min-w-0 truncate text-body font-medium text-ink-1">
                       {room.title}
                     </span>
-                    <span className={`${label} shrink-0 text-ink-faint`}>
+                    <span className="num shrink-0 text-caption text-ink-3">
                       {room.tracks.length} tracks
                     </span>
                   </Link>
@@ -59,13 +65,14 @@ export function PlaylistIndex({ heading, subtitle, rooms, empty, nav, footer }: 
             </ul>
           )}
         </div>
+      </main>
 
-        <footer className={`${label} mt-auto pt-8 text-center text-ink-faint`}>
-          <Link href={footer.href} className="transition-colors hover:text-ink">
-            {footer.label}
-          </Link>
-        </footer>
-      </div>
-    </>
+      <SiteFooter size="narrow">
+        <Link href={footer.href} className="navlink">
+          {footer.label}
+          <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+      </SiteFooter>
+    </div>
   );
 }

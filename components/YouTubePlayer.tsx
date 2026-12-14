@@ -17,15 +17,19 @@ import type { RefObject } from "react";
 export function YouTubePlayer({
   hostRef,
   className = "",
+  flush = false,
 }: {
   hostRef: RefObject<HTMLDivElement | null>;
   className?: string;
+  /** Square corners, for a player that sits flush inside a card that clips it. */
+  flush?: boolean;
 }) {
   return (
     <div
-      // z-[110] clears the grain overlay's z-[100]. The overlay is decorative;
-      // the RMF prohibition on covering the player is not.
-      className={`relative z-[110] aspect-video min-h-[200px] w-full overflow-hidden rounded-xl bg-black shadow-[0_20px_60px_rgba(0,0,0,0.55)] [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full ${className}`}
+      // z-[110] stays above anything the page might layer later (toasts,
+      // sheets, a scrim). Nothing is drawn over the player: the RMF prohibition
+      // on covering it is not negotiable. `bg-well` is the loading state.
+      className={`relative z-[110] aspect-video min-h-[200px] w-full overflow-hidden bg-well [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full ${flush ? "" : "rounded-control"} ${className}`}
     >
       <div ref={hostRef} />
     </div>

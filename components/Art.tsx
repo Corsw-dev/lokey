@@ -28,7 +28,7 @@ export function Art({ videoId, alt, className }: Props) {
       alt={alt}
       width={1280}
       height={720}
-      className={className}
+      className={`bg-well object-cover ${className ?? ""}`}
     />
   );
 }

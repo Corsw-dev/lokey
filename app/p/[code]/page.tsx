@@ -40,7 +40,7 @@ export default async function PlaylistPage({
       title={playlist.title}
       note={code}
       tracks={tracks.map(toTrack)}
-      back={{ href: "/playlists", label: "Playlists →" }}
+      back={{ href: "/playlists", label: "Playlists" }}
       editor={
         playlist.curated ? null : (
           <PlaylistEditor

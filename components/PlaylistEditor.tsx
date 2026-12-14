@@ -2,14 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, CircleAlert, ChevronDown } from "lucide-react";
+import { plainError } from "./States";
 import { TITLE_MAX, TRACKS_MAX, type StoredTrack } from "@/lib/playlists";
 import { tracksFromLink } from "@/lib/addTracks";
 import { useSavedPlaylists } from "@/lib/savedPlaylists";
-
-const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
-const field =
-  "w-full rounded-lg border border-line bg-white/[0.04] px-3 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-ink/40 focus:outline-none";
-const button = `${label} rounded-full px-4 py-2.5 transition-colors disabled:opacity-40`;
 
 type Props = { code: string; title: string; tracks: StoredTrack[]; listed: boolean };
 
@@ -55,7 +52,7 @@ export function PlaylistEditor({
       setTracks((t) => [...t, ...found.slice(0, room)]);
       setUrl("");
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Could not add that.");
+      setNote(plainError(e, "Could not add that."));
     } finally {
       setBusy(false);
     }
@@ -74,23 +71,30 @@ export function PlaylistEditor({
       setNote("Saved.");
       router.refresh();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Save failed.");
+      setNote(plainError(e, "Couldn't save that."));
     } finally {
       setBusy(false);
     }
   }
 
+  const isSaved = note === "Saved.";
+
   return (
-    <details className="mt-4 border-t border-line-soft pt-4">
-      <summary
-        className={`${label} cursor-pointer list-none text-ink-faint transition-colors hover:text-ink [&::-webkit-details-marker]:hidden`}
-      >
-        Edit · yours
+    <details className="group mt-4 border-t border-hairline">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-label text-ink-2 hover:text-ink-1 [&::-webkit-details-marker]:hidden">
+        <span>Edit · yours</span>
+        <ChevronDown
+          size={16}
+          strokeWidth={1.75}
+          aria-hidden="true"
+          className="transition-transform group-open:rotate-180"
+        />
       </summary>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-2 flex gap-2">
         <input
-          className={field}
+          className="field"
+          aria-label="Add a YouTube or Spotify link"
           placeholder="Add a YouTube or Spotify link"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
@@ -105,43 +109,43 @@ export function PlaylistEditor({
           type="button"
           onClick={() => void add()}
           disabled={busy || !url}
-          className={`${button} shrink-0 bg-ink text-floor hover:opacity-85`}
+          aria-busy={busy}
+          className="btn btn-secondary shrink-0"
         >
           Add
         </button>
       </div>
 
       <input
-        className={`${field} mt-2`}
+        className="field mt-2"
+        aria-label="Playlist name"
         value={title}
         maxLength={TITLE_MAX}
         onChange={(e) => setTitle(e.target.value)}
       />
 
-      <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
+      <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-body-sm text-ink-2">
         <input
           type="checkbox"
           checked={listed}
           onChange={(e) => setListed(e.target.checked)}
-          className="accent-current"
+          className="size-5"
         />
         Show in Global
       </label>
 
-      <ol className="mt-4 border-t border-line-soft">
+      <ol className="mt-3 border-b border-hairline">
         {tracks.map((t, i) => (
-          <li
-            key={`${t.v}-${i}`}
-            className="flex items-baseline gap-3 border-b border-line-soft py-2.5"
-          >
-            <span className={`${label} w-5 shrink-0 text-ink-faint`}>
+          <li key={`${t.v}-${i}`} className="flex items-center gap-3 border-t border-hairline py-1">
+            <span className="num w-6 shrink-0 text-caption text-ink-3">
               {String(i + 1).padStart(2, "0")}
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm text-ink-muted">{t.t}</span>
+            <span className="min-w-0 flex-1 truncate text-body-sm text-ink-2">{t.t}</span>
             <button
               type="button"
               onClick={() => setTracks((list) => list.filter((_, j) => j !== i))}
-              className={`${label} shrink-0 text-ink-faint transition-colors hover:text-ink`}
+              aria-label={`Remove ${t.t}`}
+              className="btn btn-ghost shrink-0"
             >
               Remove
             </button>
@@ -149,16 +153,30 @@ export function PlaylistEditor({
         ))}
       </ol>
 
-      <div className="mt-4 flex items-center justify-between gap-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        {/* Secondary: this page's one primary is Play. */}
         <button
           type="button"
           onClick={() => void save()}
           disabled={busy || !dirty || tracks.length === 0 || !title.trim()}
-          className={`${button} bg-ink text-floor hover:opacity-85`}
+          aria-busy={busy}
+          className="btn btn-secondary"
         >
           Save changes
         </button>
-        <span className={`${label} text-ink-faint`}>{note}</span>
+        <span
+          role="status"
+          aria-live="polite"
+          className={`flex items-center gap-1.5 text-body-sm ${isSaved ? "text-success" : "text-danger"}`}
+        >
+          {note &&
+            (isSaved ? (
+              <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
+            ))}
+          {note}
+        </span>
       </div>
     </details>
   );

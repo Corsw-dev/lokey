@@ -21,7 +21,9 @@
  *  two stacked <video>s and a timeupdate listener — worth revisiting for
  *  Forecast, where people actually watch, not for the room behind a wordmark. */
 export const BACKDROPS: Record<string, string[]> = {
-  // Lokey walks this pool one step per track, so the order IS the rotation:
+  // No longer used: since the Setlist port only /forecast shows footage, and
+  // the home page sits on the plain canvas. Kept so the pool is not lost.
+  // Lokey walked this pool one step per track, so the order IS the rotation:
   // city, then landscape, then something abstract, then somewhere warm, so no
   // two consecutive tracks land you in the same kind of place. The first four
   // are the originals the brief was built around.
@@ -77,9 +79,9 @@ export const BACKDROPS: Record<string, string[]> = {
 
 /** Brighter footage needs more floor under the type. */
 export const SCRIMS: Record<string, string> = {
-  "golden-hour": "from-black/65 via-black/50 to-black/85",
+  "golden-hour": "from-canvas/65 via-canvas/50 to-canvas/85",
   // grey-white fog is the brightest thing on the site
-  fog: "from-black/60 via-black/45 to-black/85",
+  fog: "from-canvas/60 via-canvas/45 to-canvas/85",
 };
 
 /** The clip for a given position in the queue, plus the next one as its

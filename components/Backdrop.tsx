@@ -5,11 +5,16 @@ type Props = {
   sources?: string[];
   /** Cover art, for the rooms that use artwork instead of footage. */
   image?: string;
-  /** Scrim strength. The wordmark page needs more floor than the card page. */
+  /** Scrim strength: brighter footage needs more floor under the type. */
   scrim?: string;
 };
 
-/** Gradient base → media → scrim → grain.
+/** Gradient base → media → scrim. Forecast only.
+ *
+ *  This is the weather footage, which is the product on /forecast. It is not
+ *  decoration for the rest of the app: Stage, playlists, the lists and the room
+ *  pages sit on the plain canvas. The scrim colour is the Night canvas, so the
+ *  page must render inside a `.dark` scope (Forecast does).
  *
  *  The gradient base is not a placeholder, it is the design. It is what shows
  *  while media loads, when a url dies, when there is no artwork at all, and
@@ -20,10 +25,10 @@ export function Backdrop({
   id,
   sources = [],
   image,
-  scrim = "from-black/55 via-black/40 to-black/85",
+  scrim = "from-canvas/55 via-canvas/40 to-canvas/85",
 }: Props) {
   return (
-    <div aria-hidden="true" data-bg={id} className="fixed inset-0 -z-10 overflow-hidden bg-floor">
+    <div aria-hidden="true" data-bg={id} className="fixed inset-0 -z-10 overflow-hidden bg-canvas">
       <div className="bg-base" />
 
       {image ? (
@@ -55,8 +60,7 @@ export function Backdrop({
         )
       )}
 
-      <div className={`bg-scrim bg-gradient-to-b ${scrim}`} />
-      <div className="grain" />
+      <div className={`bg-scrim bg-linear-to-b ${scrim}`} />
     </div>
   );
 }
