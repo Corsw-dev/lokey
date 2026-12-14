@@ -66,6 +66,12 @@ their CDN instead of our bandwidth. That makes them a thing that can vanish, so
 list, a dead url, or `prefers-reduced-motion: reduce` all just mean no video,
 never a broken page. Provenance and licence: [`lib/BACKDROPS.md`](lib/BACKDROPS.md).
 
+Track covers (the dock, the queue) and the stage's ambient wash are the video's
+own thumbnail, **hotlinked from `i.ytimg.com`, never stored** (the same place
+the Media Session artwork already comes from). They are plain `<img>`s with an
+empty `alt`; a failed load shows the canvas, nothing else. The wash is a still,
+blurred copy sitting *behind* the player, never over it.
+
 ## Adding a track
 
 `lib/queue.ts` is the R&B rotation, `lib/forecast.ts` the weather rooms. Both

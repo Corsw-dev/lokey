@@ -4,7 +4,7 @@ Version 2.0 · 2026-12-14 · Derived from Oraiv's "Scorebook" (`clients/oraiv/de
 
 Lokey is a listening room for slow R&B: one rotation of DJ sessions, radio sets and late-night singles, plus Forecast (pick the weather, it gets scored in lofi) and shareable playlists made from pasted links. This file is the single source of truth for every screen. Section 11 holds the tokens as Tailwind v4 CSS, and `app/globals.css` uses them verbatim.
 
-**What v2 fixes.** v1 read as clunky: a giant italic headline eating half the screen, 48 px inputs with a heavy double focus ring, tall rows, big paddings, a huge drawing in the empty state, a heavy "now playing" slab. v2 takes the feel of Oraiv's app screens instead: compact, number-forward, mono timecodes, hairlines not boxes, small precise chips, calm surfaces. Page titles are 24 px Geist; Archivo italic survives only as a small label.
+**What v2 fixes.** v1 read as clunky: a giant italic headline eating half the screen, 48 px inputs with a heavy double focus ring, tall rows, big paddings, a huge drawing in the empty state, a heavy "now playing" slab. v2 takes the feel of Oraiv's app screens instead: compact, number-forward, mono timecodes, hairlines not boxes, small precise chips, calm surfaces. Page titles are 24 px Geist. (v2.1 polish: an ambient wash behind the stage, covers on the now-playing block and the queue, a 72 px dock, a framed stage, a calmer wave, and Archivo retired.)
 
 **Two accents, on purpose.** The Stitch skill says "maximum 1 accent colour". Lokey deliberately goes past that, at the owner's request: **Cue Amber** is primary (actions, attention) and **Pitch Green** is secondary (playback state and data), the pairing Oraiv itself used (lime accent plus Pitch Green status). The rules in §2 keep it disciplined: green is never a button, amber is never a state, one amber fill per view, and the two fills never touch.
 
@@ -12,14 +12,15 @@ Lokey is a listening room for slow R&B: one rotation of DJ sessions, radio sets 
 
 ## 1. Visual Theme & Atmosphere
 
-**A well-run booth.** Plain zinc surfaces, small precise type, hairlines instead of boxes, and numbers that stay put. Calm until something is playing; then one green bar, one moving glyph and a thin line across the picture say so.
+**A well-run booth.** Plain zinc surfaces, small precise type, hairlines instead of boxes, and numbers that stay put. Calm until something is playing; then a green glyph, a green row in the queue and a thin line across the picture say so.
 
 **Taste dials:** Density **6** "Daily App Balanced" (dock and rows are compact), Variance **5** (the shell is asymmetric: picture left, queue right; form pages are left-aligned two-column), Motion **5** "Fluid CSS" (press, hover, one decorative wave, one EQ glyph).
 
 - **Compact, number-forward.** Every timecode, duration, count, track number and share code is Geist Mono, tabular, so nothing jitters while the clock runs.
 - **Hairlines, not boxes.** Lists are rows with a hairline on top. A card exists only where grouping is real (the "Saved" note after creating a playlist).
 - **Green means playing, amber means do.** Pitch Green marks what is playing and what is data (the now-playing row, the seek fill, the hook window, the leading wave line, Public). Cue Amber marks what you can press and what needs attention (the one primary, the focus ring, warnings).
-- **The screen is the player.** On the home page and a playlist the YouTube player fills the stage between a solid header and a solid dock, fitted by contain so YouTube's own controls are never cropped. The only thing laid over it is the decorative wave, in a middle band (§8).
+- **The screen is the player.** On the home page and a playlist the YouTube player fills the stage between a solid header and a solid dock, fitted by contain so YouTube's own controls are never cropped. The only thing laid over it is the decorative wave, in a middle band, and only while a track plays (§8).
+- **The stage has an ambient wash.** Contain-fitting leaves bare bands above and below the video. They are filled from the track itself: a still, heavily blurred copy of its own thumbnail, behind the player (never over it), edge-faded into the canvas colour, quieter in Day (§8, Exceptions).
 - **The footage is a feature, not wallpaper.** Weather video lives on `/forecast` only.
 - **Two lighting conditions**, built from the same semantic tokens:
   - **Night (dark)** is the default: evenings, headphones, lights down.
@@ -82,7 +83,7 @@ Taken from Oraiv's Pitch Green and tuned to sit beside amber without going muddy
 **Rules.**
 - **Never two filled amber elements in a view.** Never an amber fill and a green fill touching.
 - Green is never a button and amber is never a state.
-- Neutral states stay neutral: **Paused** and **Up next** are plain words in Steel, **Private** is a neutral outline, **Unavailable** is a dashed outline in Steel. No colour for them.
+- Neutral states stay neutral: **Paused** is a pause mark in Ash, **Up next** is an overline in Ash, **Private** is a neutral outline, **Unavailable** is a dashed outline in Steel. No colour for them.
 - In Day, the fills (amber 2.1:1, green 2.4:1 on the page) are never the only signal: the ink label, the edge or a Forest border carries them. Text, lines and icons on a light surface use Brass or Forest, never the fill colours.
 
 ### Status
@@ -99,7 +100,7 @@ Three opacity steps only: 8 %, 16 %, 64 %. One scrim (`scrim`, rgba(9,9,11,0.64)
 
 - **Sans: Geist** (variable, SIL OFL, from the `geist` package), weights 400, 500, 600. **Page titles are Geist 600 at 24 px**, tracked -0.02em. Hierarchy comes from weight and colour, not size. The wordmark "Lokey" is Geist 600, sentence case.
 - **Mono: Geist Mono**, tabular (`num`), for every timecode, duration, count, track number and share code.
-- **Archivo italic** (variable with its `wdth` axis, via `next/font/google`) survives **only as a small broadcast label**: the "Now playing" / "Paused" / "Up next" tag at 14 px, width 70, weight 800. Uppercase comes from CSS so the source and screen readers stay in sentence case. **Never a page headline**, never body, buttons, labels or numbers.
+- **Geist only.** Archivo italic carried the "Now playing" tag in v2. The tag is now a state glyph (the words live in its label) and "Up next" is a plain overline, so Archivo is retired and no longer loaded. Page titles are Geist 600 at 24 px, the wordmark Geist 600 at 17 px.
 - **Banned:** Inter, any serif, Geist at weight 800 or 900, all-caps paragraphs, text under 12 px, centred hero lines, headline type over 28 px inside the app.
 
 | Role | Class | Size / line | Weight | Use |
@@ -136,7 +137,7 @@ Every interactive component ships default, hover, pressed, focus-visible, disabl
 - **Navigation:** the top bar is solid, **48 px** including its hairline: mark and wordmark left (a playlist's name follows as the h1 after a hairline), links right (13 px Steel, a mono clock before them from `lg`). Skip link first; every page has `<main id="main">`. No bottom bar, no drawer.
 - **Queue rows and playlist rows:** see §8.
 - **Cards** only where grouping is real: the "Saved" note after creating a playlist (surface, 12 px radius, hairline edge, Shadow 1 in Day).
-- **Loading:** skeletons (`Skeleton`) match the final layout at the real row height (52 px rows, the 16:9 player, the wave strip), breathe once per 1.6 s, static under reduced motion. No spinners.
+- **Loading:** skeletons (`Skeleton`) match the final layout at the real row height (56 px rows, the 16:9 player, the wave strip), breathe once per 1.6 s, static under reduced motion. No spinners.
 - **Empty:** a 96 px groove glyph, one line about what will appear, one action. Left-aligned. "Playlists you make or import show up here." with a Paste a link button.
 - **Error:** inline, where the content would be: an alert icon in Danger, plain words, a Try again button. Never HTTP text, never library text ("Failed to fetch"): `plainError()` tidies our own messages and replaces everything else. **A failed load never renders as an empty state** (a missing database on `/curated` and `/global` is an error).
 - **Overlays:** none built. If one is added: sheet 20 px top radius, Night Scrim, focus trap, Esc closes; **never over the player** (§8). No `alert()`, no `confirm()`.
@@ -147,16 +148,16 @@ Every interactive component ships default, hover, pressed, focus-visible, disabl
 
 - **Grid first**, CSS Grid, never `calc()` percentage hacks (the one exception is the stage width, which has to equal the height that keeps the player 16:9).
 - **The listening shell** (`PlayerShell`, the home page and a playlist):
-  - **From `lg` (1024 px)** the page is exactly `100dvh`, three rows: header **48 px**, stage (the rest), dock **64 px**. Header and dock are solid bars with a hairline, so nothing sits over YouTube's own title bar or controls.
+  - **From `lg` (1024 px)** the page is exactly `100dvh`, three rows: header **48 px**, stage (the rest), dock **72 px**. Header and dock are solid bars with a hairline, so nothing sits over YouTube's own title bar or controls.
   - **Two decks, one rule.** There are two YouTube players (the live one, and the next track warming up behind it), and **both are always on screen**. They are direct children of `<main>`, always deck 0 then deck 1, and **never re-parented**: moving an iframe reloads it. Which one is live changes only the classes on it (grid area, width, the wave), so a swap is pure CSS. In single mode (iPhone, iPad) only deck 0 renders and the layout is the one-player layout.
-  - **Stage (the live deck):** the real player, 16:9, centred, fitted by **contain**: `width: min(100%, (100dvh - 136px) * 16/9)` with a 12 px margin, letterboxed in canvas colour. Never cropped, sized with CSS only. The wave lives inside the live deck's box, so it only ever draws over the live player.
-  - **The idle deck:** from `xl` it fills the rail's reserved top slot (300 px wide, 200 px tall, plus a 16 px mono "Up next · title" caption: 216 px in all, over the rail's empty padding). From `lg` to `xl` it is its own row between the dock and the queue, left-aligned, 240 px wide and at least 200 tall. Below `lg` it follows the dock, 240 wide. Never under 200 × 200, nothing drawn over it, controls on.
+  - **Stage (the live deck):** the real player, 16:9, centred, fitted by **contain**: `width: min(100%, (100dvh - 152px) * 16/9)` with a 16 px gutter, so it is as large as the height allows. **The frame:** 12 px radius and a 1 px hairline border (a border, not a shadow); no glow. The bare bands contain-fitting leaves are the ambient wash (§8). Never cropped, sized with CSS only. The wave lives inside the live deck's box, so it only ever draws over the live player.
+  - **The idle deck:** from `xl` it fills the rail's reserved top slot: a 32 px header row ("Up next" overline, then the title on one line in Geist 13 px Steel, truncated) with a hairline under it, the player 300 px wide and 200 tall, and a hairline under that, 233 px in all inside a 240 px slot, over the rail's empty padding. Below `xl` the same header row sits above the 240 px tile. From `lg` to `xl` it is its own row between the dock and the queue, left-aligned, 240 px wide and at least 200 tall. Below `lg` it follows the dock, 240 wide. Never under 200 × 200, nothing drawn over it, controls on.
   - **Dock:** left, the now-playing bug; centre, previous, play, next, then the seek bar with a mono time either side; right, the **Hooks chip** (only when some track has a hook) and the theme control. Below `lg` the Hooks chip has a row of its own.
   - **From `xl` (1280 px)** a 300 px queue rail sits beside the stage, scrolling inside itself, with the idle deck above its list. Between `lg` and `xl` the queue sits below the idle deck.
-  - **Below `lg`** it stacks: header, the live video (full width, 219 px tall at 390 px) with the wave in its own 96 px strip, the dock (bug, one row of controls and seek, the Hooks chip), the idle deck, the queue, then a footer carrying the theme control.
+  - **Below `lg`** it stacks: header, the live video (full width, 219 px tall at 390 px) with the wave in its own 96 px strip, the dock (cover and title block, one row of controls and seek, the Hooks chip), the idle deck, the queue, then a footer carrying the theme control.
   - **A playlist** uses the same shell. The owner's editor sits **below the player**: below the fold on desktop, after the queue on a phone. It renders nothing for anyone without the edit token.
 - **Form and list pages** (`/playlists`, `/curated`, `/global`, 404): a **960 px column, left-aligned** flush with the wordmark, never a lone centred column. `/playlists` is two columns from `lg` (a 420 px form beside Yours); one column below `md`.
-- **Density numbers:** header 48 · dock 64 · queue and list rows 52 to 56 · fields 44 · buttons 40 (small 32) · chips 28 · badges 22 · section gap 24 to 32 · page padding 16 (24 from `sm`).
+- **Density numbers:** header 48 · dock 72 · queue and list rows 56 · fields 44 · buttons 40 (small 32) · chips 28 · badges 22 · section gap 24 to 32 · page padding 16 (24 from `sm`).
 - **Spacing scale (4 px base):** 4, 8, 12, 16, 20, 24, 32, 40, 48. Lay out with `gap`.
 - **Radius scale:** **8 px controls, 12 px cards, 20 px sheets**, pill for chips and badges. Nothing else (the theme resets `--radius-*`).
 - **Elevation:** Day: Shadow 1 on cards. Night: none; depth is the surface step plus a hairline. No glows.
@@ -176,8 +177,8 @@ Every interactive component ships default, hover, pressed, focus-visible, disabl
 - **Durations:** 120 ms (press, hover), 200 ms (small enters), 320 ms (page-level). **Easing:** `cubic-bezier(0.2, 0, 0, 1)`, exit `cubic-bezier(0.4, 0, 1, 1)`, authored `cubic-bezier(0.16, 1, 0.3, 1)`. Never linear.
 - **Press:** scale 0.98 and 1 px down, one value everywhere.
 - **Lists:** on first load only, list rows fade up 8 px, staggered 30 ms, capped at 8 rows. Re-renders never re-animate.
-- **The perpetual loops** are exactly three, each tied to something happening: the **EQ glyph** while a track plays (three bars, 700 to 1100 ms), the **decorative wave** while a track plays (30 fps, §8), and the **2 px loading bar** on a busy button or a skeleton (1.6 s). Nothing moves by itself otherwise.
-- **Reduced motion:** the EQ holds a fixed shape, the wave stops and draws one still gentle line, no stagger, no breathe, no smooth scroll, and the Forecast video becomes its gradient base.
+- **The perpetual loops** are exactly three, each tied to something happening: the **EQ glyph** while a track plays (three bars, 700 to 1100 ms), the **decorative wave** while a track plays (30 fps, over the video only while playing, §8), and the **2 px loading bar** on a busy button or a skeleton (1.6 s). Nothing moves by itself otherwise.
+- **Reduced motion:** the EQ holds a fixed shape, the wave over the video is off (the phone strip keeps a still resting line), no stagger, no breathe, no smooth scroll, and the Forecast video becomes its gradient base.
 - **Forecast:** its chrome fades out after 4 s of stillness while a track plays (1 s); any input brings it back. The player is never part of that fade.
 - **Performance:** animate `transform` and `opacity`. No blur animations, no animation libraries. The wave is the one small canvas.
 
@@ -188,7 +189,7 @@ Every interactive component ships default, hover, pressed, focus-visible, disabl
 - **Clunk:** headline type over 28 px in the app; a hero line on any page; inputs taller than 44 px; a double focus ring; rows over 56 px; section gaps of 64 px or more; empty-state drawings over 120 px; a filled "now playing" slab.
 - **The retired v1 look:** serif display faces, video or gradient backdrops outside `/forecast`, the grain overlay, scrims and glass panels, 10 px mono capitals as a label style, the emerald status dot, drop shadows on the player.
 - **Colour:** purple; neon or outer glows; gradients (the Forecast fade excepted); pure black; raw palette classes or arbitrary colour values in components; **two filled amber elements in a view; an amber fill touching a green fill; green used as a button; amber used as a state.**
-- **Type:** no Inter, no weight 900, no Archivo outside the small tag.
+- **Type:** no Inter, no weight 900, no Archivo, no italic capitals.
 - **Layout:** no per-row buttons inside a clickable row (the playlist row's copy button is a sibling, not nested); one primary per view; no overlap except the wave; no horizontal scroll on mobile; nothing drawn over the YouTube player except the wave.
 - **Feedback:** no circular spinners, no `alert()` or `confirm()`, no empty state shown for an error, no HTTP or library text on screen.
 - **Fake signals:** no waveform that claims to be the audio, no invented counts, dates or listeners, no placeholder names. A count, a Public chip or a hook window appears only when the data has it.
@@ -206,23 +207,23 @@ Every interactive component ships default, hover, pressed, focus-visible, disabl
 | Standings rows | Queue rows |
 | Filter chips with mono counts | Chips and badges with mono counts |
 | Segmented control | System / Night / Day |
-| Status badges | Now playing (green), Paused, Up next, Unavailable, Hook |
+| Status badges | A state glyph (Now playing green EQ, Paused pause mark), Up next overline, Unavailable, Hook chip |
 | Point strip | Hook strip |
 | Court lines | Groove lines |
 | Share card | A future Open Graph image |
 
-### Now-playing bug (the scorebug)
+### Now-playing block (the scorebug)
 
-One row of the room, in the dock and again on a phone. **No fill, no box.**
+One row of the room, in the dock and again, stacked, on a phone. **No fill, no box.**
 
-1. A **3 px bar** at the start of the row: Forest while playing, Control Edge otherwise.
-2. The **tag** (Archivo italic 14 px) with the EQ glyph: **Now playing** in Forest while playing; **Paused** and **Up next** in Steel.
-3. The **title** (Geist 500, 14 px, one line) and the **artist** (Steel, 12 px). A short queue message ("That one won't embed. Skipping.") replaces the artist in Brass with an alert icon for a few seconds, and is announced to screen readers.
-4. A mono **timecode** `1:12 / 3:48` on the right. In the dock it gives way to the seek bar's own times, and to the **hook chip** (green badge, mono "Hook 1:12–1:52") when the track has a hook window.
+1. A **cover**: the track's thumbnail (`mqdefault`, the clean 16:9 one), centre-cropped to a square, **48 px in the dock** (40 px on a phone), 8 px radius, a 1 px hairline edge. Hotlinked from i.ytimg.com, never stored.
+2. Beside it, two lines. The **title** (Geist 500, 15 px, one line, truncated) with a **state glyph** before it: the EQ in Forest while playing, a pause mark in Ash when stopped. The glyph is the whole state; its label carries the words ("Now playing", "Paused", "Ready to play") for screen readers. There is no visible tag: v2's said "Up next" about a track that was already loaded.
+3. Under it, the **artist** (Steel, 13 px) and, inline in the same row, the **hook chip** when the track has a hook window: a green wash badge with the window in mono ("Hook 1:12–1:52") and a small mono **auto** tag when the auto-pick found it. A short queue message ("That one won't embed. Skipping.") replaces this row in Brass with an alert icon for a few seconds, and is announced to screen readers.
+4. A mono **timecode** `1:12 / 3:48` at the right of the title row on a phone; in the dock it gives way to the seek bar's own times.
 
 ### Queue rows (standings)
 
-52 px, a hairline on top of each row. A fixed 28 px mono index column, **right-aligned**; the title (Geist 500) over the artist (Steel). **The whole row is the button**, with nothing inside it: click plays it, and the current row toggles. The current row is Green Wash with a 3 px Forest bar and the EQ glyph in place of its number. The list scrolls inside itself from `xl` and keeps the current row in view without moving the page (`TrackList`).
+**56 px**, a hairline on top of each row. A small mono index (**right-aligned** in a fixed 20 px column), a **40 px cover** (lazy, 8 px radius, hairline edge), then the title (Geist 500) over the artist (Steel). **The whole row is the button**, with nothing inside it: click plays it, and the current row toggles. The current row is Green Wash with a 3 px Forest bar and the EQ glyph in place of its number. The list scrolls inside itself from `xl` and keeps the current row in view without moving the page (`TrackList`).
 
 ### Playlist rows (the match card, as a row)
 
@@ -248,10 +249,15 @@ Concentric record-groove arcs, six semicircles, 1.25 px strokes that stay 1.25 p
 A thin horizontal line that moves while a track plays (`Wave`, `lib/wave.ts`).
 
 - **It is decorative, and the code and this file say so.** The YouTube player is a cross-origin iframe: the page **cannot read the song's audio**. The wave is driven only by play/pause and by a per-track seed from the video id, so each song looks different and the same song always looks the same. It carries no data and is `aria-hidden`.
-- **Lines:** 2 px strokes, each over a 4 px dark under-stroke (`scrim`) so it reads on any footage: two soft ink lines, **the leading Pitch Green line**, and **one amber line only when the current track has a hook window**. Colours come from a `.dark` scope, so they are the Night tokens whatever the page theme.
-- **Where:** from `lg`, over the video, in the **middle band only**: the top 15 % and bottom 22 % stay clear, where YouTube draws its title bar and controls. `pointer-events: none`. Below `lg` it gets its own 96 px strip under the video, on a Night canvas.
-- **Motion:** the height eases to 0 on pause (a flat line) and back on play, 0.35 s. 30 fps cap, device pixel ratio capped at 2. The loop **stops** when nothing plays, when the tab is hidden, and under reduced motion (one still line).
+- **Lines:** **1.5 px** strokes, each over a 3 px dark under-stroke (`scrim`) so it reads on any footage, and a slight translucency over the video so faces and text stay readable: two soft ink lines, **the leading Pitch Green line**, and **one amber line only when the current track has a hook window**. Colours come from a `.dark` scope, so they are the Night tokens whatever the page theme.
+- **Where:** from `lg`, over the video, in the **middle band only**: the top 17 % and bottom 27 % stay clear, where YouTube draws its title bar and controls. `pointer-events: none`. Below `lg` it gets its own 96 px strip under the video, on a Night canvas.
+- **Over the video it exists only while playing.** On pause it fades out (opacity) and **nothing is drawn**: a flat line across a paused picture reads as a glitch. Under reduced motion it stays off. In the phone strip, where nothing is underneath, it keeps a calm resting line when paused and under reduced motion.
+- **Motion:** the height eases to 0 on pause and back on play, 0.35 s. 30 fps cap, device pixel ratio capped at 2. The loop **stops** when nothing plays and when the tab is hidden.
 - **`intensity`** (0 to 1, default 1) scales the height, for a future replay heatmap; nothing passes it today. `waveAt(x, t, seed, amp)` is pure and bounded in [-1, 1], flat at 0 (`lib/wave.test.ts`).
+
+### The ambient wash
+
+The stage cell around the contain-fitted player is not left flat black. `Ambient` fills it with a **still, heavily blurred, slightly scaled copy of the current track's own thumbnail** (`hqdefault`, hotlinked from i.ytimg.com, loaded eagerly for the current track, `alt=""`), at about 45 % opacity in Night and 30 % in Day, edge-faded into the canvas colour with a mask and clipped to the stage cell. It sits **behind** the player (an earlier sibling in the same grid cell, under the player's z-110), never over it, and the player has no glow. When the track changes the new picture fades in over the old by **opacity only, 320 ms**. Static: no blur animation. Desktop only; on a phone the video fills the width and there is nothing to wash.
 
 ### Player compliance (non-negotiable)
 
@@ -259,11 +265,12 @@ The README's "Playback compliance" governs. The player is **always visible** on 
 
 ### Exceptions to the rules carried over from Scorebook
 
-Scorebook says "no fake waveforms", "no background wave canvases" and "the only perpetual loop is the live dot". The listening shell breaks three of them, once, and only here:
+Scorebook says "no fake waveforms", "no background wave canvases", "no blurred backgrounds" and "the only perpetual loop is the live dot". The listening shell breaks four of them, once, and only here:
 
-1. **One decorative wave.** It is the one authored perpetual loop besides the EQ glyph. It is **decorative** (it cannot hear the song), capped at 30 fps, and **off when paused, hidden, or under reduced motion**. A small canvas in the middle band of the stage, not a background.
+1. **One decorative wave.** It is the one authored perpetual loop besides the EQ glyph. It is **decorative** (it cannot hear the song), capped at 30 fps, and **off when paused (it fades out and nothing is drawn), hidden, or under reduced motion**. A small canvas in the middle band of the stage, not a background.
 2. **One thing over the player.** The wave is an overlay in front of the embedded player, which YouTube's Required Minimum Functionality discourages. **The owner accepted this risk on 2026-12-14** (a hobby project), alongside the planned crossfade and replay-heatmap reading. It is recorded in the README. To remove it, give `Wave` in `PlayerShell` its strip classes (`h-24 bg-canvas`) at every size.
 3. **No waveform on the hook strip.** That rule stands; the wave is not data.
+4. **An ambient wash.** The stage has a blurred picture behind the player, which "no blur", "no gradient" and "no backdrops outside `/forecast`" would otherwise forbid. It is **static**, comes from **the track's own thumbnail**, sits **behind** the player, never over it, fades into the canvas at its edges (a mask), and is quieter in Day. It is scenery for the empty bands, not decoration of the page, and it never reaches the rail, the dock or any other page.
 
 ### Forecast scenery
 
@@ -422,7 +429,7 @@ Pasted verbatim from `app/globals.css`. `@theme` with `--color-*: initial` and `
 }
 ```
 
-The component layer after the tokens in `globals.css` (`btn`, `field`, `chip`, `badge`, `navlink`, `bc-tag`, `num`, `.eq`, `.seek`, `.skeleton`, `rise`, the reduced-motion rule) is not part of the token contract.
+The component layer after the tokens in `globals.css` (`btn`, `field`, `chip`, `badge`, `navlink`, `num`, `.eq`, `.seek`, `.skeleton`, `rise`, the reduced-motion rule) is not part of the token contract.
 
 **Engineering rules:**
 - **Dark mode is class-based.** The server renders `<html class="dark">`; an inline script in `layout.tsx` runs before first paint, removes the class when the saved choice is Day (or there is none and the system asks for light), follows the system live and updates `theme-color`. `ThemeSwitch` stores the choice under `lokey:theme` and fires `lokey-theme`.
