@@ -47,8 +47,8 @@ export function SiteHeader({
   meta?: ReactNode;
 }) {
   return (
-    <header className="border-b border-hairline bg-canvas">
-      <div className={`${frame(size)} flex h-14 items-center justify-between gap-4`}>
+    <header className="h-14 border-b border-hairline bg-canvas">
+      <div className={`${frame(size)} flex h-full items-center justify-between gap-4`}>
         <div className="flex min-w-0 items-center gap-4">
           <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 text-ink-1">
             <Mark className="h-5 w-auto" />

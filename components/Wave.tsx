@@ -27,7 +27,7 @@ const EASE_S = 0.35;
 /** Reduced motion: one still line at this fraction of full height. */
 const STILL_AMP = 0.3;
 /** Fraction of the canvas height a full-amplitude line may reach above or below centre. */
-const REACH = 0.42;
+const REACH = 0.3;
 
 type Colors = { ink: string; under: string; accent: string };
 

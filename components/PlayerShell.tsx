@@ -106,7 +106,7 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
             a 200 x 200 "Up next" tile there. */}
         <aside
           aria-label="Queue"
-          className="flex min-h-0 flex-col border-t border-hairline lg:col-span-full lg:row-start-3 xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:overflow-hidden xl:border-l xl:border-t-0 xl:pt-[216px]"
+          className="flex min-h-0 flex-col border-t border-hairline lg:col-span-full lg:row-start-3 lg:max-xl:w-full lg:max-xl:max-w-2xl lg:max-xl:justify-self-center xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:overflow-hidden xl:border-l xl:border-t-0 xl:pt-[216px]"
         >
           <p className="num px-4 py-3 text-caption text-ink-3">{railTitle}</p>
           <TrackList tracks={tracks} index={index} playing={playing} onPick={pick} />
