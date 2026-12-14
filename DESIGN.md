@@ -16,13 +16,14 @@ Scorebook was made for a sports app. Setlist keeps its bones (zinc neutrals, sem
 
 - **Calm, then precise.** Most screens are quiet neutral surfaces. Energy comes from numbers (timecodes, durations, counts, track numbers) set in a tabular monospace that never jitters while the clock runs. Colour is not the source.
 - **One signal colour.** Cue Amber marks the primary action, the playing row, the timeline fill and the focus ring in Night. It is never decoration, and there is never a second hue next to it.
-- **Playing is earned.** The EQ glyph moves only while something plays. At rest, and under reduced motion, it holds a fixed shape. It is the only perpetual loop in the app.
+- **Playing is earned.** The EQ glyph moves only while something plays. At rest, and under reduced motion, it holds a fixed shape. It is one of two authored perpetual loops in the app; the other is the decorative centre wave (§8, Exceptions).
 - **Broadcast for the big calls.** Page heroes, section titles and the "Now playing" tag borrow from radio and TV graphics: condensed italic capitals (Archivo). Everything people read or tap stays in Geist.
-- **The footage is a feature, not wallpaper.** Weather video lives on `/forecast` only. Everywhere else the page is the canvas, and the YouTube player is the only picture.
+- **The footage is a feature, not wallpaper.** Weather video lives on `/forecast` only. Everywhere else the page is the canvas.
+- **On the home page and a playlist the screen is the player.** It fills the stage between a solid header and a solid dock, fitted by contain so YouTube's own controls are never cropped. The only thing laid over it is the decorative wave, in a middle band.
 - **Two lighting conditions:**
   - **Night (dark)** is the default: evenings, headphones, the room with the lights down.
   - **Day (light)** for the commute and the window seat.
-  - Both are first-class and built from the same semantic tokens. The app follows the system setting; a System / Night / Day control in the footer overrides it. `/forecast` is always Night, because its text sits on footage.
+  - Both are first-class and built from the same semantic tokens. The app follows the system setting; a System / Night / Day control (in the dock from `lg`, in the footer below it) overrides it. `/forecast` is always Night, because its text sits on footage.
 
 **Taste dials:**
 
@@ -174,12 +175,12 @@ Shape: **10 px corner radius**, flat, no shadow, no glow, no gradient. Pressed: 
 ### Chips and segmented control
 
 - **Filter chip** (`chip`, `aria-pressed`): pill radius, 44 px target. Default: surface fill, Hairline edge. Selected: Cue Wash fill, `accent-strong` border and text, a check icon. Used for the four Forecast weather rooms.
-- **Segmented control:** for at most 3 options. Pit Well track with a surface thumb, native radios inside so arrow keys work. The one instance is **System / Night / Day** in the footer (`ThemeSwitch`), the only place theme is chosen.
+- **Segmented control:** for at most 3 options. Pit Well track with a surface thumb, native radios inside so arrow keys work. The one control is **System / Night / Day** (`ThemeSwitch`), the only place theme is chosen. It sits in the dock on the listening shell from `lg` and in the footer everywhere else, never both at once.
 
 ### Navigation
 
-- **Top bar:** the mark and the wordmark on the left, at most three text links on the right (`navlink`, 44 px tall, Steel until hovered). External links carry the external glyph and a screen-reader note. A hairline sits under it.
-- **Footer:** the page's own line or link on the left, the theme control on the right. It is the one place the theme control appears (Forecast has none: always Night).
+- **Top bar:** solid canvas, 56 px including its hairline. The mark and the wordmark on the left (a playlist's name follows as the page's h1, after a hairline), the links on the right (`navlink`, 44 px tall, Steel until hovered; at most three below `lg`, five on the listening shell from `lg`) and a small mono clock before them. External links carry the external glyph and a screen-reader note.
+- **Footer:** the page's own line or link on the left, the theme control on the right. On the listening shell it is a phone-only bar: from `lg` the links live in the top bar and the theme control in the dock. Forecast has no theme control (always Night).
 - **Skip link** first in the body; every page has `<main id="main">`.
 - There is no bottom bar and no side drawer: the app has four pages.
 
@@ -202,13 +203,19 @@ None are built today. If one is added: bottom sheet on mobile (24 px top radius,
 
 ## 5. Layout Principles
 
-- **Two frames.** The listening room is 1024 px wide (`max-w-5xl`); every reading-width page (lists, builder, a playlist) is 672 px (`max-w-2xl`). Header and footer use the same frame as the page they sit on. Gutters 16 px on mobile, 24 px from `sm`.
-- **Grid first.** The home card is a two-column grid from `sm` (player 1.35fr, now playing 1fr); one column below. Use CSS Grid for page structure.
+- **Two frames.** The listening shell (home page and a playlist) is full-bleed. Every reading-width page (lists, builder, the 404) is 672 px (`max-w-2xl`), and its header and footer use the same frame. Gutters 16 px on mobile, 24 px from `sm`.
+- **The listening shell** (`PlayerShell`). Grid first: CSS Grid, no flexbox percentage maths.
+  - **From `lg` (1024 px)** the page is exactly `100dvh`, three rows: header 56 px, stage (the remaining height), dock 80 px. Header and dock are solid bars (canvas and surface) with a hairline, so nothing sits over YouTube's own title bar or controls.
+  - **Stage:** the real player, 16:9, centred, fitted by **contain**: `width: min(100%, (100dvh - 168px) * 16/9)`, a 16 px margin around it, letterboxed in canvas colour. Never cropped, because cropping would hide YouTube's controls. The iframe stays in one place in the tree and is sized with CSS only.
+  - **Dock:** left, the now-playing bug (compact); centre, previous, play and next, then the seek bar with a mono timecode either side; right, the theme control, with room left beside it for a Hooks switch.
+  - **From `xl` (1280 px)** a 300 px queue rail sits beside the stage: dense rows with a hairline between, a mono track number, title Geist 500, artist Steel, the current row in Cue Wash with the EQ glyph, click to play, scrolling inside itself. **The top 216 px of the rail stays empty** (no placeholder): a later branch puts a 200 × 200 "Up next" tile there. Between `lg` and `xl` the queue sits below the dock and the page scrolls.
+  - **Below `lg`** it stacks: header, video (full width, never under 200 px tall), the wave in its own 96 px strip, now-playing, previous/play/next, the seek bar, the queue, then the footer.
+  - **A playlist** uses the same shell: its tracklist is the rail. The owner's editor sits **below the player**: below the fold on desktop (the page scrolls to it), after the queue on a phone. It renders nothing for anyone who does not hold the edit token.
 - **Spacing scale (4 px base):** 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80. Lay out with `gap`, not margins between siblings.
 - **Radius scale:** 10 px controls, 16 px cards, 24 px sheets, pill for chips. Nothing else (the theme resets `--radius-*`, so `rounded-xl` does not compile).
 - **Elevation:** Day: Shadow 1 on cards, Shadow 2 on overlays. Night: no shadows; depth comes from Booth to Raised steps plus Hairline. No glows, ever.
-- **Layers (z-index):** base 0, sticky 10, nav 20, overlay 30, modal 40, toast 50, **player 110**. The player sits above all of them on purpose (§8).
-- **No overlapping elements.** No absolute-positioned content stacking; badges and glyphs sit in layout. The only layered pair is the seek bar's drawn track under its own range input.
+- **Layers (z-index):** base 0, sticky 10, nav 20, overlay 30, modal 40, toast 50, **player 110**, **wave 111**. The player sits above every layer but the wave, on purpose (§8).
+- **No overlapping elements.** No absolute-positioned content stacking; badges and glyphs sit in layout. The only layered pairs are the seek bar's drawn track under its own range input, and the decorative wave over the video from `lg` (§8, Exceptions).
 - **Full-height pages** use `min-h-dvh`, never `100vh`.
 
 ### Responsive rules
@@ -216,7 +223,7 @@ None are built today. If one is added: bottom sheet on mobile (24 px top radius,
 - Below 768 px every multi-column layout is one column. **The page never scrolls horizontally** (no `overflow-x: hidden` to hide it either).
 - Headlines scale with `clamp()`; body never below 14 px; inputs always 16 px.
 - Touch: 44 px minimum; 8 px minimum between adjacent targets.
-- The player is 16:9 with a 200 px minimum height; on a 390 px phone it spans the page width.
+- The player is 16:9 with a 200 px minimum height, at every size; on a 390 px phone it spans the page width, 219 px tall.
 - Reflow: usable at 320 px width and 200 % zoom without loss.
 
 ---
@@ -227,10 +234,10 @@ None are built today. If one is added: bottom sheet on mobile (24 px top radius,
 - **Easing:** standard `cubic-bezier(0.2, 0, 0, 1)`; exit `cubic-bezier(0.4, 0, 1, 1)`; authored moments `cubic-bezier(0.16, 1, 0.3, 1)`. Never linear.
 - **Press feedback:** scale 0.98 plus translate down 1 px, one value everywhere.
 - **Lists:** on first load only, rows and the home hero fade up 8 px (the `rise` class), staggered 30 ms, capped at 8 rows. Re-renders never re-animate.
-- **The only perpetual loops** are the EQ glyph while a track plays (three bars, 700 to 1100 ms, offset) and the 2 px loading bar on a busy button or a skeleton (1.6 s). Nothing else moves by itself.
-- **Reduced motion** (`prefers-reduced-motion: reduce`): no EQ movement (the bars hold their shape), no stagger, no breathe, no smooth scroll, and the Forecast video is replaced by its gradient base. State changes are instant.
+- **The perpetual loops** are the EQ glyph while a track plays (three bars, 700 to 1100 ms, offset), the decorative centre wave while a track plays (§8; 30 fps, not a CSS animation), and the 2 px loading bar on a busy button or a skeleton (1.6 s). Nothing else moves by itself.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): no EQ movement (the bars hold their shape), the wave stops looping and shows one still, gentle line, no stagger, no breathe, no smooth scroll, and the Forecast video is replaced by its gradient base. State changes are instant.
 - **Forecast exception:** its chrome (header, chips, now-playing, controls) fades out after 4 s of stillness while a track plays, over 1 s, and any input brings it back. The player is never part of that fade.
-- **Performance:** animate `transform` and `opacity`. No background canvases, no blur animations, no animation libraries.
+- **Performance:** animate `transform` and `opacity`. No background canvases (the wave is the one small canvas, §8), no blur animations, no animation libraries.
 
 ---
 
@@ -241,9 +248,9 @@ None are built today. If one is added: bottom sheet on mobile (24 px top radius,
 - **Purple.** Any, anywhere.
 - **Emoji** as UI icons or labels. (Emoji inside a track title that YouTube supplies are data, not UI.)
 - **Type and colour:** no Inter, no weight 900, no text below 12 px, no input text below 16 px, no pure black `#000000`. No raw palette classes (`zinc-500`, `white/40`) or arbitrary colour values (`bg-[#121420]`, `rgba(` in a class) in components. Semantic tokens only.
-- **Fake signals:** no fake waveforms (we have no audio data), no invented listener counts, no placeholder names.
+- **Fake signals:** no waveform that claims to be the audio, no invented listener counts, no placeholder names. The one wave (§8) is decorative and says so; the hook strip never draws one.
 - **Leaked internals:** no raw enums, no HTTP status text, no library error text on screen.
-- **Layout and buttons:** no per-row primary buttons; one primary per view; no overlap; no horizontal page scroll on mobile; nothing drawn over the YouTube player.
+- **Layout and buttons:** no per-row primary buttons; one primary per view; no overlap; no horizontal page scroll on mobile; nothing drawn over the YouTube player except the wave (§8).
 - **Feedback:** no circular spinners, no `alert()` or `confirm()`, no empty state shown for an error.
 - **Dead UI:** no buttons that do nothing.
 - **Filler:** no "Scroll to explore", bouncing chevrons or custom cursors.
@@ -259,22 +266,23 @@ The current track as one accent-wash row (`NowPlaying`). It is a row of the list
 
 1. **Top line:** the EQ glyph and the tag on the left in `accent-strong`, the timecode on the right.
 2. **Title:** Geist 500, body size, ink-1, one line, truncated.
-3. **Artist:** Geist 400, body-small, Steel.
+3. **Artist:** Geist 400, body-small, Steel. A short queue message ("That one won't embed. Skipping.") replaces it for a few seconds, and is announced to screen readers.
 4. **Timecode:** Geist Mono tabular, caption size, Ash: `1:12 / 3:48`. Before the length is known, `0:00 / –:––`.
 5. **Tag** (Archivo italic caps): **Now playing** while playing, **Paused** once stopped after starting, **Up next** before first play. The EQ glyph moves only in the first state.
+6. **In the dock** (from `lg`, `dock` prop) it tightens to fit 80 px and drops the timecode, because the seek bar beside it shows both.
 
 ### Seek bar and hook strip
 
 - **Seek bar:** a native range input (the 44 px hit area, thumb and keyboard) over a drawn 4 px track. Unplayed: Hairline. Played: `accent-strong`. Thumb: ink-1, 16 px, focus ring on the thumb. `aria-valuetext` reads "1:12 of 3:48".
 - **Hook strip** (`HookStrip`): the signature component. A 8 px track bar with the hook window (start to end) in `accent-strong`, and mono timecodes under it: the window on the left in `accent-strong`, the track length on the right in Ash.
   - It is a picture of data, so it carries a text alternative: `role="img"` with "Hook 1:12 to 1:52 of 3:48".
-  - **No waveform.** There is no audio data; a drawn waveform would be invented.
+  - **No waveform.** There is no audio data; a drawn waveform would be invented. (The decorative centre wave below is not this strip and does not stand in for it.)
   - The window is never narrower than 4 px, never wider than the track; timecodes never overlap (they sit at the two ends of a row, not at the window's edges).
   - `Seek` takes an optional `hook={{ start, end }}` and draws the strip under the bar. Nothing passes one until the hooks work lands.
 
 ### Track and playlist rows
 
-- **Tracklist row:** 48 px, track number in Geist Mono (two digits), title in body-small. The current row is Cue Wash with the EQ glyph in place of the number.
+- **Queue row** (`TrackList`, the rail and the list below the dock): 56 px, a hairline between rows, track number in Geist Mono (two digits), title Geist 500 over the artist in Steel. The current row is Cue Wash with the EQ glyph in place of the number. Click plays that row. The list scrolls inside itself from `xl` and keeps the current row in view without moving the page.
 - **Playlist row:** title (Geist 500) left, "12 tracks" in Geist Mono caption right. The whole row is the link.
 - **Share code:** Geist Mono at `text-code`, tracked 0.12em, in the "Share this" card, with Copy code (secondary, becomes "Copied" for 2 s) and Open it (ghost).
 
@@ -284,13 +292,33 @@ The current track as one accent-wash row (`NowPlaying`). It is a row of the list
 - **Where they appear:** empty states, error and not-found pages, launch and splash screens, marketing and Open Graph images. **Never behind text, never as repeating wallpaper.**
 - Straight track lines (parallel horizontals with one accent line) are the alternative composition for wide spaces such as an OG image.
 
-### Player compliance (non-negotiable)
+### The centre wave (decorative)
+
+A thin horizontal line that moves while a track plays, in the middle of the stage (`Wave`, `lib/wave.ts`).
+
+- **It is decorative, and the code and this file say so.** The YouTube player is a cross-origin iframe: the page **cannot read the song's audio**. The wave is driven only by play/pause and by a per-track seed (taken from the video id), so each song looks different and the same song always looks the same. It is not a visualiser, carries no data and is `aria-hidden`.
+- **Drawing:** three layered lines, 2 px strokes, each over a 4 px dark under-stroke (`scrim`) so it reads on any footage: a soft ink-1 line, a stronger ink-1 line, and **one line in Cue Amber**. Tokens are read from a `.dark` scope, so the colours are the Night tokens whatever the page theme (the wave sits on footage, not on the page). No glow, no gradient, no fill.
+- **Where:** from `lg`, over the video, in the **middle band only**: the top 15 % and the bottom 22 % of the video stay clear, because that is where YouTube draws its title bar and its controls. `pointer-events: none`, so every click reaches YouTube. Below `lg` it is not over anything: it gets its own 96 px strip under the video, on a Night canvas.
+- **Motion:** the height eases to 0 on pause (a flat line) and back up on play, 0.35 s. 30 fps cap, device pixel ratio capped at 2. The loop **stops** when nothing is playing, when the tab is hidden, and under `prefers-reduced-motion` (one still, gentle line is drawn instead).
+- **`intensity`** (0 to 1, default 1) scales the height. It exists so a future data source (a replay heatmap) can drive the wave; nothing passes it today.
+- **The function** `waveAt(x, t, seed, amp)` is pure: three sines with slowly drifting phases shaped by a seeded envelope, bounded in [-1, 1], flat at `amp` 0, anchored at both ends. `lib/wave.test.ts` covers bounds, flatness, determinism and seed difference.
+
+### Player compliance
 
 The README's "Playback compliance" section governs. In design terms:
-- The player is **always visible** on any page that plays, at least 200 × 200 px, with its controls enabled.
-- **Nothing is drawn over it**: no scrim, toast, sheet, sticky bar, badge or glyph overlaps its box.
-- It sits at `z-110`, above every layer in §5, so even an overlay added later cannot cover it. That also means a modal scrim is not an option on a player page: use inline confirmation.
-- Its loading state is a Pit Well box; its container is clipped to the 10 px control radius (or flush inside a card).
+- The player is **always visible** on any page that plays, at least 200 × 200 px at every size, with its controls enabled.
+- **Nothing is drawn over it** except the wave (see Exceptions): no scrim, toast, sheet, sticky bar, badge or glyph overlaps its box. The header and the dock are solid bars above and below it, not overlays.
+- It sits at `z-110`, above every layer in §5 except the wave (111), so even an overlay added later cannot cover it. That also means a modal scrim is not an option on a player page: use inline confirmation.
+- Its loading state is a Pit Well box; its container is clipped to the 10 px control radius (square on a phone, where it is full width).
+- It is fitted by **contain** and never cropped, so YouTube's own controls are never hidden.
+
+### Exceptions to the rules carried over from Scorebook
+
+Scorebook says "no fake waveforms", "no background wave canvases" and "the only perpetual loop is the live dot". The listening shell deliberately breaks three of them, once, and only here:
+
+1. **One decorative wave.** It is the one authored perpetual loop besides the EQ glyph. It is **decorative** (it cannot hear the song), capped at 30 fps, and **off when paused, hidden, or under reduced motion**. It is a small canvas in the middle band of the stage, not a background.
+2. **One thing over the player.** The wave is an overlay in front of the embedded player, which YouTube's Required Minimum Functionality discourages. **The owner accepted this risk on 2026-12-14** (a hobby project), alongside the planned crossfade and replay-heatmap reading. It is recorded in the README ("Playback compliance"). If YouTube objects, take it off the video by giving `Wave` in `PlayerShell` the strip classes (`h-24 bg-canvas`) at every size instead of only below `lg`.
+3. **No waveform on the hook strip.** That rule stands; the wave is not data and is never placed in the strip.
 
 ### Forecast scenery
 
@@ -478,5 +506,6 @@ The component and motion layer that follows the tokens in `globals.css` (`btn`, 
 4. Page chrome: header, footer, the five pages and Forecast.
 5. Loading, empty and error patterns.
 6. Icons, manifest, theme colour.
+7. The listening shell: full-page stage, dock, queue rail, the decorative wave (§5, §8).
 
 Not built: hook data and its editor (a separate branch supplies them; `Seek` already accepts `hook`), an offline banner, an Open Graph image, toasts and sheets.

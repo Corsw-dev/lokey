@@ -103,9 +103,24 @@ three separate YouTube rules, so v0.0.4 fixed it. Do not undo any of this:
   autoplay unless >50% of the player is visible, and forbids drawing overlays in
   front of it — which is why `components/YouTubePlayer.tsx` sits at `z-110`,
   above every layer in the design system (a toast, a sheet, a scrim), and why
-  nothing in the app is drawn over it.
+  the header and dock around it are solid bars, not overlays. The player is
+  fitted by *contain*, never cropped, so YouTube's own controls stay visible.
 - Player controls stay enabled. Stripping them is modifying player
   functionality beyond the documented API.
+
+**Accepted risk: the centre wave (owner, 2026-12-14).** From the `lg`
+breakpoint the home page and playlist pages draw a thin animated wave
+(`components/Wave.tsx`) over the middle band of the player. That is an overlay
+in front of the embedded player, which the RMF prohibits. The owner accepted the
+risk for this hobby project, as with the planned crossfade and replay-heatmap
+reading. It is **decorative**: the iframe is cross-origin, so the page cannot
+read the song's audio, and the wave is driven only by play/pause and a
+per-track seed. Mitigations: it stays in the middle band (the top 15% and
+bottom 22% of the video, where YouTube draws its title bar and controls, stay
+clear), takes no pointer events, runs at 30fps, and stops when paused, hidden
+or under reduced motion. Below `lg` it is not over the video at all (its own
+strip beneath). To remove the exposure, give `Wave` in
+`components/PlayerShell.tsx` its strip classes at every size. See DESIGN.md §8.
 
 **Background playback (screen off) is not possible here and is not a bug.** It
 is a YouTube Premium feature confined to YouTube's own apps; III.I.9 prohibits
