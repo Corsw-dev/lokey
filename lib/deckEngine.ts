@@ -175,9 +175,11 @@ export class DeckEngine {
   private ended = false;
   private liveStarted = false;
   private audibleTicks = 0;
-  /** Past the leave point with the next deck not ready: go the moment it is. */
+  /** The engine is waiting for the next deck (past the leave point, or the live
+   *  one ended or died) and will go the moment it is ready. */
   private holding = false;
-  /** The listener asked for the next track and it is not ready yet. */
+  /** The listener asked for the next track and it is not ready yet. Theirs to
+   *  take back: see `sync`. */
   private swapNow = false;
   /** An advance has gone to the page and its sync has not come back yet. */
   private pendingAdvance = false;
@@ -224,6 +226,14 @@ export class DeckEngine {
     const want = this.targetFor(Math.min(Math.max(state.index, 0), len - 1));
     const cur = this.live.target;
     if (!cur) return this.cut(want, autoplay);
+
+    // "Next, as soon as it is ready" is only still wanted while the page is still
+    // headed for that track. Next then Prev inside a second must end where Prev
+    // says, not swap when the preload parks.
+    const waiting = this.idle?.target;
+    if (this.swapNow && !(waiting && waiting.index === want.index && sameVideo(waiting, want))) {
+      this.swapNow = false;
+    }
 
     // Nothing the listener would notice. This is also how the page's echo of an
     // advance the engine made itself lands: it finds the engine already there.
@@ -517,7 +527,7 @@ export class DeckEngine {
     if (idle?.target?.index === next) {
       if (idle.status === "ready") return this.handoff(false);
       if (idle.status === "loading") {
-        this.swapNow = true;
+        this.holding = true; // the engine's own wait, not the listener's: a later sync must not cancel it
         return;
       }
     }
@@ -685,7 +695,7 @@ export class DeckEngine {
       this.ended = true; // the old one is silent: no fade
       if (idle.status === "ready") return this.handoff(false);
       if (idle.status === "loading") {
-        this.swapNow = true;
+        this.holding = true;
         return;
       }
     }
