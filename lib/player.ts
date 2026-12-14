@@ -35,6 +35,20 @@ export function playWindow(
   return { start: Math.max(0, Math.min(cue.start ?? 0, end - 1)), end, cued: true };
 }
 
+/** The hook as the UI draws it: the window that is really playing, in the
+ *  video's own seconds, and whether a person set it (`auto: false`) or auto-pick
+ *  did. Null when hooks are off, there is no cue, or the end is not known yet
+ *  (a start with no end, before the duration has loaded). */
+export function activeCue(
+  cue: Cue,
+  hook: boolean,
+  duration: number,
+  auto: boolean,
+): { start: number; end: number; auto: boolean } | null {
+  const w = playWindow(cue, hook, duration);
+  return w.cued && w.end > w.start ? { start: w.start, end: w.end, auto } : null;
+}
+
 /** "1:12" or "72" to seconds. Null for anything else: no fractions, no signs,
  *  no "1:5" (is that 1:05 or 1:50?), no seconds field past 59. */
 export function parseClock(text: string): number | null {
