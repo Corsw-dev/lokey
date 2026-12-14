@@ -575,10 +575,61 @@ test("seek goes to the live deck, in the video's own seconds, and can pass the l
   assert.equal(r.players[1].named("play").length, 1);
 });
 
-test("now() reads the live deck", (ctx) => {
-  const r = setup(ctx);
+test("now() reads the live deck once it is playing, and the track's start before that", (ctx) => {
+  const r = setup(ctx, { tracks: [t(0, { start: 30, end: 90 }), t(1), t(2)] });
+  r.players[0].time = 170; // the last video's time, still being reported
+  assert.equal(r.engine.now(), 30, "not started: at its start, not at 170");
+  r.play();
   r.players[0].time = 42;
   assert.equal(r.engine.now(), 42);
+});
+
+test("a cue that arrives for the next track re-parks its deck at the new start", (ctx) => {
+  const r = setup(ctx);
+  r.steady(); // deck 1 parked on t1 at 0
+  assert.deepEqual(r.engine.statuses(), ["live", "ready"]);
+
+  r.sync({ tracks: [t(0), t(1, { start: 37, end: 84 }), t(2)] });
+  assert.deepEqual(r.players[1].loads().at(-1), { videoId: "t1", startSeconds: 37 });
+  assert.deepEqual(r.engine.statuses(), ["live", "loading"]);
+  assert.equal(r.players[0].named("load").length, 1, "the live deck is not touched");
+
+  r.events[1].onState(1);
+  assert.deepEqual(r.players[1].named("seek").at(-1), ["seek", 37, true]);
+  assert.deepEqual(r.engine.statuses(), ["live", "ready"]);
+
+  // and the handoff, when it comes, goes to the new start
+  r.players[0].time = 178.5;
+  r.tick(TICK_MS);
+  r.events[1].onState(1);
+  assert.deepEqual(r.log.advance, [1]);
+});
+
+test("a cue that arrives for the next track while it is still loading re-targets the load", (ctx) => {
+  const r = setup(ctx);
+  r.play(); // deck 1 is loading t1
+  r.sync({ tracks: [t(0), t(1, { start: 37, end: 84 }), t(2)] });
+  assert.deepEqual(r.players[1].loads(), [{ videoId: "t1" }, { videoId: "t1", startSeconds: 37 }]);
+  r.events[1].onState(1);
+  assert.deepEqual(r.players[1].named("seek").at(-1), ["seek", 37, true]);
+});
+
+test("a cue that arrives for the live track restarts it at the hook", (ctx) => {
+  const r = setup(ctx);
+  r.play();
+  r.sync({ tracks: [t(0, { start: 37, end: 84 }), t(1), t(2)] });
+  assert.deepEqual(r.players[0].loads().at(-1), { videoId: "t0", startSeconds: 37 });
+  assert.equal(r.players[0].named("load").length, 2);
+});
+
+test("a change to another track's cue leaves the live deck and a matching preload alone", (ctx) => {
+  const r = setup(ctx);
+  r.steady();
+  const a = r.players[0].calls.length;
+  const b = r.players[1].calls.length;
+  r.sync({ tracks: [t(0), t(1), t(2, { start: 50, end: 90 })] }); // t2 is not next
+  assert.equal(r.players[0].calls.length, a);
+  assert.equal(r.players[1].calls.length, b);
 });
 
 // ─── Resilience ─────────────────────────────────────────────────────────────
