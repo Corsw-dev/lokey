@@ -21,7 +21,9 @@ type Props = {
  *  The owner's editor sits below the player (below the fold on desktop, after
  *  the queue on a phone), so the stage stays the screen. */
 export function Room({ title, tracks, note, back, editor }: Props) {
-  const queue = useQueue(tracks);
+  // Playlists are songs: let auto-pick find each one's hook. The home queue
+  // (long sets) and Forecast do not pass this, so they never ask.
+  const queue = useQueue(tracks, { autoPick: true });
 
   return (
     <PlayerShell
