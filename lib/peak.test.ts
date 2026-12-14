@@ -207,11 +207,45 @@ test("picks the plateau, with a 2 s lead-in and a 45 s window", () => {
   assert.deepEqual(pickHook(SONG, 200), { start: 78, end: 125 });
 });
 
-test("ignores the inflated first bucket and the first 5 s", () => {
-  // flat floor with bucket 0 at 1: without the skip the window would start at 0
-  const flat = buckets(100, 2, (i) => (i === 0 ? 1 : 0.2));
-  // first usable bucket starts at 6 s (bucket 2 starts at 4 s, under 5), minus the lead-in
-  assert.deepEqual(pickHook(flat, 200), { start: 4, end: 51 });
+/** Replay curve that only falls: 0.5 at 6 s down to ~0.04, like most songs. */
+const decay = (i: number) => 0.5 * Math.exp((-2.5 * i) / 100);
+/** Cheap deterministic noise in [-1, 1], so "noisy" tests never flake. */
+function noise(seed: number) {
+  let x = seed;
+  return () => ((x = (x * 1664525 + 1013904223) % 4294967296) / 2147483648) - 1;
+}
+
+test("a pure decay has no hook: null, not the opening", () => {
+  assert.equal(pickHook(buckets(100, 2, (i) => (i === 0 ? 1 : decay(i))), 200), null);
+  assert.equal(pickHook(buckets(100, 2, (i) => (i === 0 ? 1 : 0.9 - i * 0.008)), 200), null); // linear fall
+  const steps = buckets(100, 2, (i) => (i === 0 ? 1 : 0.8 - 0.2 * Math.floor(i / 25))); // staircase down
+  assert.equal(pickHook(steps, 200), null);
+});
+
+test("a flat curve has no hook, even with a little noise", () => {
+  assert.equal(pickHook(buckets(100, 2, (i) => (i === 0 ? 1 : 0.2)), 200), null);
+  const n = noise(7);
+  assert.equal(pickHook(buckets(100, 2, (i) => (i === 0 ? 1 : 0.4 * (1 + 0.01 * n()))), 200), null);
+});
+
+test("a bump on a decaying curve is found, not the opening", () => {
+  // 100 x 2 s; buckets 38..52 run 50% above the trend = 76 s .. 106 s
+  const bump = (i: number) => (i === 0 ? 1 : decay(i) * (i >= 38 && i <= 52 ? 1.5 : 1));
+  const hook = pickHook(buckets(100, 2, bump), 200);
+  assert.ok(hook, "a bump is a hook");
+  assert.ok(hook.start <= 76 && hook.end >= 106, `window ${hook.start}-${hook.end} must cover the bump`);
+  assert.ok(hook.start > 40, "and not the opening");
+  assert.equal(hook.end - hook.start, 47);
+  // an early one, a few buckets after the 5 s skip, is still a bump (20 s .. 44 s)
+  const early = pickHook(buckets(100, 2, (i) => (i === 0 ? 1 : decay(i) * (i >= 10 && i <= 21 ? 1.5 : 1))), 200);
+  assert.ok(early && early.start <= 20 && early.end >= 44, JSON.stringify(early));
+});
+
+test("the bucket-0 spike is ignored: it can't make a hook on its own or move one", () => {
+  const spiky = (i: number) => (i === 0 ? 1 : 0.2);
+  assert.equal(pickHook(buckets(100, 2, spiky), 200), null); // only the spike: nothing
+  const bump = (i: number) => (i === 0 ? 50 : 0.2 * (i >= 40 && i < 63 ? 4.5 : 1)); // absurd spike
+  assert.deepEqual(pickHook(buckets(100, 2, bump), 200), { start: 78, end: 125 });
 });
 
 test("a hook at the end of the song is clamped to duration - 2", () => {
@@ -242,24 +276,37 @@ test("too few buckets, no heatmap and nonsense durations all give null", () => {
   for (const d of [NaN, 0, -5, Infinity]) assert.equal(pickHook(SONG, d), null);
 });
 
-test("ties keep the earlier window", () => {
-  const flat = buckets(100, 2, () => 0.5);
-  assert.deepEqual(pickHook(flat, 200), { start: 4, end: 51 });
+test("equal bumps: the earlier window wins", () => {
+  const twins = (i: number) => (i === 0 ? 1 : (i >= 20 && i < 43) || (i >= 60 && i < 83) ? 0.9 : 0.2);
+  assert.deepEqual(pickHook(buckets(100, 2, twins), 200), { start: 38, end: 85 });
 });
 
-test("a real curve: Giveon - Heartbreak Anniversary (2026-12-14, 248 s, 100 x 2.48 s)", () => {
-  const scores = [
-    1, 0.37, 0.4, 0.4, 0.44, 0.44, 0.45, 0.47, 0.5, 0.52, 0.55, 0.56, 0.6, 0.61, 0.63, 0.68, 0.71, 0.73,
-    0.73, 0.74, 0.73, 0.73, 0.74, 0.76, 0.79, 0.82, 0.84, 0.87, 0.89, 0.85, 0.84, 0.8, 0.8, 0.76, 0.75,
-    0.72, 0.71, 0.68, 0.67, 0.66, 0.66, 0.62, 0.61, 0.6, 0.6, 0.59, 0.58, 0.57, 0.56, 0.55, 0.54, 0.54,
-    0.54, 0.54, 0.54, 0.54, 0.55, 0.54, 0.55, 0.55, 0.57, 0.56, 0.58, 0.58, 0.58, 0.56, 0.55, 0.54, 0.54,
-    0.52, 0.52, 0.51, 0.5, 0.49, 0.5, 0.5, 0.49, 0.49, 0.47, 0.44, 0.42, 0.4, 0.38, 0.36, 0.34, 0.31, 0.3,
-    0.28, 0.25, 0.23, 0.18, 0.14, 0.11, 0.08, 0.07, 0.04, 0.03, 0.01, 0, 0.09,
-  ];
-  assert.equal(scores.length, 100);
-  // window = 18 buckets (45 s / 2.48 s), best run is buckets 16..33 around the 0.89 peak
-  const hook = pickHook(buckets(100, 2.48, (i) => scores[i]), 248);
-  assert.deepEqual(hook, { start: 40, end: 87 });
+// Real curves, saved from the watch pages on 2026-12-14 (2 decimals).
+const REAL = {
+  // Rick Astley - Never Gonna Give You Up, 213 s, 100 x 2.14 s. First chorus ~43 to 60 s.
+  rick: [1, 0.42, 0.36, 0.3, 0.28, 0.24, 0.21, 0.2, 0.19, 0.2, 0.19, 0.18, 0.18, 0.17, 0.18, 0.18, 0.2, 0.2, 0.22, 0.26, 0.27, 0.26, 0.25, 0.23, 0.22, 0.21, 0.2, 0.18, 0.17, 0.17, 0.15, 0.15, 0.15, 0.16, 0.15, 0.16, 0.17, 0.17, 0.18, 0.19, 0.18, 0.18, 0.17, 0.18, 0.17, 0.17, 0.17, 0.16, 0.16, 0.16, 0.15, 0.15, 0.14, 0.14, 0.14, 0.13, 0.13, 0.13, 0.12, 0.13, 0.12, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.11, 0.1, 0.11, 0.1, 0.1, 0.11, 0.11, 0.11, 0.12, 0.13, 0.13, 0.13, 0.13, 0.12, 0.11, 0.1, 0.1, 0.1, 0.09, 0.09, 0.08, 0.08, 0.09, 0.07, 0.06, 0.06, 0.05, 0.05, 0.03, 0.02, 0.01, 0, 0.01],
+  // Brent Faiyaz - Trust, 165 s, 100 x 1.65 s. YouTube labels 51-54 s and 82.5-107 s.
+  trust: [1, 0.3, 0.3, 0.31, 0.32, 0.34, 0.35, 0.35, 0.36, 0.37, 0.36, 0.37, 0.38, 0.39, 0.38, 0.38, 0.38, 0.37, 0.38, 0.37, 0.37, 0.37, 0.37, 0.37, 0.38, 0.38, 0.38, 0.39, 0.39, 0.39, 0.4, 0.4, 0.44, 0.39, 0.42, 0.4, 0.39, 0.39, 0.39, 0.4, 0.39, 0.39, 0.39, 0.38, 0.39, 0.39, 0.39, 0.4, 0.41, 0.41, 0.43, 0.43, 0.44, 0.47, 0.48, 0.49, 0.52, 0.53, 0.52, 0.53, 0.52, 0.48, 0.46, 0.47, 0.44, 0.42, 0.41, 0.38, 0.37, 0.37, 0.35, 0.34, 0.34, 0.33, 0.32, 0.37, 0.31, 0.31, 0.32, 0.33, 0.3, 0.3, 0.3, 0.28, 0.26, 0.24, 0.21, 0.2, 0.17, 0.15, 0.21, 0.11, 0.09, 0.17, 0.06, 0.04, 0.03, 0.01, 0, 0.02],
+  // Givēon - Heartbreak Anniversary, 248 s, 100 x 2.48 s. YouTube label 39.7-89.3 s.
+  giveon: [1, 0.37, 0.4, 0.4, 0.44, 0.44, 0.45, 0.47, 0.5, 0.52, 0.55, 0.56, 0.6, 0.61, 0.63, 0.68, 0.71, 0.73, 0.73, 0.74, 0.73, 0.73, 0.74, 0.76, 0.79, 0.82, 0.84, 0.87, 0.89, 0.85, 0.84, 0.8, 0.8, 0.76, 0.75, 0.72, 0.71, 0.68, 0.67, 0.66, 0.66, 0.62, 0.61, 0.6, 0.6, 0.59, 0.58, 0.57, 0.56, 0.55, 0.54, 0.54, 0.54, 0.54, 0.54, 0.54, 0.55, 0.54, 0.55, 0.55, 0.57, 0.56, 0.58, 0.58, 0.58, 0.56, 0.55, 0.54, 0.54, 0.52, 0.52, 0.51, 0.5, 0.49, 0.5, 0.5, 0.49, 0.49, 0.47, 0.44, 0.42, 0.4, 0.38, 0.36, 0.34, 0.31, 0.3, 0.28, 0.25, 0.23, 0.18, 0.14, 0.11, 0.08, 0.07, 0.04, 0.03, 0.01, 0, 0.09],
+};
+
+test("a real curve: Rick Astley lands on the first chorus, not the opening", () => {
+  assert.equal(REAL.rick.length, 100);
+  const hook = pickHook(buckets(100, 2.14, (i) => REAL.rick[i]), 213);
+  // raw means said 4 to 51 s (verse). The chorus, 43 to 60 s, must be inside the window.
+  assert.ok(hook && hook.start >= 28 && hook.start <= 42 && hook.end >= 62 && hook.end <= 90, JSON.stringify(hook));
+});
+
+test("a real curve: Brent Faiyaz - Trust covers its replay hump (80 to 104 s)", () => {
+  const hook = pickHook(buckets(100, 1.65, (i) => REAL.trust[i]), 165);
+  assert.ok(hook && hook.start <= 80 && hook.end >= 104, JSON.stringify(hook));
+});
+
+test("a real curve: Giveon - Heartbreak Anniversary (248 s, 100 x 2.48 s)", () => {
+  assert.equal(REAL.giveon.length, 100);
+  // window = 18 buckets (45 s / 2.48 s) around the 0.89 peak; YouTube's own label is 39.7-89.3 s
+  assert.deepEqual(pickHook(buckets(100, 2.48, (i) => REAL.giveon[i]), 248), { start: 40, end: 87 });
 });
 
 // ── hookFromHtml (the whole page) ──────────────────────────────────────────

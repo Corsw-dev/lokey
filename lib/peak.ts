@@ -170,13 +170,54 @@ const WINDOW_FRACTION = 0.4;
 const LEAD_SEC = 2;
 const TAIL_SEC = 2;
 const MIN_HOOK_SEC = 15;
+/** The trend is whatever is wider than this share of the song (see trendOf). */
+const TREND_FRACTION = 0.25;
+/** The best window must run at least 10% above its own trend, else no hook.
+ *  Real peaks on three popular songs came out at 1.15 to 1.20. A pure decay
+ *  scores 1.00. Pure noise: those songs show 1 to 3% bucket noise, where a flat
+ *  curve reaches 1.09 at its 95th percentile and a decaying one 1.02; it takes
+ *  8% noise (a thinly watched video) before a noisy decay starts to pass. */
+const MIN_LIFT = 1.1;
+/** A bucket scoring under 5% of the peak is noise, not a trend to rise above. */
+const TREND_FLOOR = 0.05;
 
-/** Slide a window of min(45 s, 40% of the song) over the buckets, keep the one
- *  with the highest mean, then add a 2 s lead-in and clamp. null = don't cut.
+/** The curve's own trend: a morphological opening (running minimum, then running
+ *  maximum, window 2h+1). It follows any slow rise or fall exactly and removes
+ *  every bump narrower than the window, which is what a chorus is.
  *
- *  The heatmap is "relative replay intensity", so on a song people mostly drop
- *  off the curve decays and the best window is just the first one after the
- *  skipped 5 s. That is a fair hook (the song's opening) rather than a bug. */
+ *  Why not a moving average: a decaying curve (people leave) sits above its
+ *  average at the start and below it at the end, so the "peak" lands on a
+ *  boundary. The opening is exact on a monotone curve, but only if the edges are
+ *  handled: the left is padded with the first value (a plateau, still monotone),
+ *  and the right treats the outside as -Infinity in the minimum so a hook in the
+ *  last stretch is not taken for trend. Known blind spot: a bump flush against
+ *  the left edge (the very first usable bucket, ~6 s in) can't be told from the
+ *  decay's shoulder and reads as trend. */
+function trendOf(scores: number[], h: number): number[] {
+  const p = [...new Array<number>(h).fill(scores[0]), ...scores];
+  const last = p.length - 1;
+  const eroded = p.map((_, i) => {
+    if (i + h > last) return -Infinity;
+    let m = Infinity;
+    for (let j = Math.max(0, i - h); j <= i + h; j++) if (p[j] < m) m = p[j];
+    return m;
+  });
+  return scores.map((_, i) => {
+    const at = i + h; // index into p
+    let m = -Infinity;
+    for (let j = Math.max(0, at - h); j <= Math.min(last, at + h); j++) if (eroded[j] > m) m = eroded[j];
+    return m;
+  });
+}
+
+/** Detrend the heatmap, slide a window of min(45 s, 40% of the song) over it and
+ *  keep the one that runs highest above its own trend (ratio of sums), then add
+ *  a 2 s lead-in and clamp. null = don't cut.
+ *
+ *  Detrending matters because the heatmap is "relative replay intensity": people
+ *  drop off, so the raw curve falls from the start and a raw-mean window always
+ *  lands on the opening, never the chorus. A curve with no clear rise (a pure
+ *  decay, or flat) has no hook and answers null: better the start than a guess. */
 export function pickHook(buckets: Bucket[], durationSec: number): Hook | null {
   if (!Number.isFinite(durationSec) || durationSec <= 0 || durationSec > MAX_SONG_SEC) return null;
   if (buckets.length < MIN_BUCKETS) return null;
@@ -187,17 +228,31 @@ export function pickHook(buckets: Bucket[], durationSec: number): Hook | null {
   const k = Math.max(1, Math.round(windowSec / meanDur));
   if (usable.length < k) return null;
 
-  let sum = 0;
-  for (let i = 0; i < k; i++) sum += usable[i].score;
-  let best = sum;
+  const scores = usable.map((b) => b.score);
+  // The trend window is at least a bit wider than the hook window, so a bump the
+  // size of the hook is still a bump and not "the trend".
+  const h = Math.max(Math.round((usable.length * TREND_FRACTION) / 2), Math.ceil(k / 2) + 1);
+  const floor = TREND_FLOOR * Math.max(...scores);
+  const trend = trendOf(scores, h).map((t) => Math.max(t, floor));
+
+  let sumScore = 0;
+  let sumTrend = 0;
+  for (let i = 0; i < k; i++) {
+    sumScore += scores[i];
+    sumTrend += trend[i];
+  }
+  let best = sumTrend > 0 ? sumScore / sumTrend : 0;
   let bestAt = 0;
-  for (let i = 1; i + k <= usable.length; i++) {
-    sum += usable[i + k - 1].score - usable[i - 1].score;
-    if (sum > best) {
-      best = sum;
+  for (let i = 1; i + k <= scores.length; i++) {
+    sumScore += scores[i + k - 1] - scores[i - 1];
+    sumTrend += trend[i + k - 1] - trend[i - 1];
+    const lift = sumTrend > 1e-9 ? sumScore / sumTrend : 0;
+    if (lift > best) {
+      best = lift;
       bestAt = i; // strict: ties keep the earlier window
     }
   }
+  if (best < MIN_LIFT) return null;
 
   const start = Math.max(0, usable[bestAt].start - LEAD_SEC);
   const end = Math.min(start + windowSec + LEAD_SEC, durationSec - TAIL_SEC);

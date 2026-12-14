@@ -153,11 +153,23 @@ Finds a song's "most replayed" moment and turns it into a hook window
 - **Fail soft.** Any problem (no heatmap, a live stream, a changed page, a
   timeout, a 429) answers `200 {"none": true}`, and the song plays from the
   start. Never an error body, never an error in the UI.
-- **The pick.** Skip the first 5 s (everyone starts there), slide a window of
-  `min(45 s, 40% of the song)` over the buckets, take the highest mean, add a
-  2 s lead-in, clamp to the song's end minus 2 s, round to whole seconds, and
-  refuse anything under 15 s. On a song people mostly drop off, the curve only
-  falls and the pick is the opening, which is a fair hook, not a bug.
+- **The pick.** The raw heatmap only falls (people drop off), so its highest
+  window is always the opening. The pick therefore looks for where the curve
+  rises *above its own trend*: skip the first 5 s (everyone starts there),
+  estimate the trend with a morphological opening (a running minimum then
+  maximum over about a quarter of the song, which follows any slow fall exactly
+  and removes anything narrower, such as a chorus), slide a window of
+  `min(45 s, 40% of the song)` over the buckets and keep the one with the highest
+  *score / trend* (ratio of sums). Add a 2 s lead-in, clamp to the song's end
+  minus 2 s, round to whole seconds, refuse anything under 15 s. If the best
+  window runs less than **10% above trend** there is no hook and the answer is
+  `none`: a pure decay or a flat curve plays from the start rather than from a
+  guess. 1.10 sits under the three real peaks measured (1.15 to 1.20) and above
+  the noise of a flat curve at 3% bucket noise (95th percentile 1.09). Known
+  limits: a bump flush against the first usable bucket reads as the decay's
+  shoulder, and a very noisy (thinly watched) song can still yield a weak pick.
+  Rick Astley moved from 4-51 s (verse) to 37-84 s (first chorus); YouTube's own
+  "Most replayed" labels were deliberately not used, they gave 0-6 s there.
 - **15-minute cap.** Anything over 900 s is `none`: DJ sets and mixes are never
   auto-cut.
 - **Hand-set cues always win.** Call `fetchAutoCue` only for a track that has no
