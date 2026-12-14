@@ -1,25 +1,27 @@
 import { Skeleton } from "@/components/States";
-import { SiteFooter, SiteHeader, pageFrame } from "@/components/SiteChrome";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 
-/** The room's shape while the playlist loads: title, player, the now-playing
- *  row, the transport and a few rows. Same blocks as Room, so nothing jumps. */
+/** The room's shape while the playlist loads: the 16:9 player, the wave strip
+ *  on a phone, the now-playing row and transport, then queue rows at their real
+ *  52px. Same blocks as the shell, so nothing jumps. */
 export default function Loading() {
   return (
     <div className="flex min-h-dvh flex-col" aria-busy="true">
-      <SiteHeader size="narrow" links={[{ href: "/playlists", label: "Playlists" }]} />
-      <main id="main" className={`${pageFrame("narrow")} flex flex-1 flex-col py-8 sm:py-12`}>
-        <Skeleton className="h-10 w-2/3" />
-        <Skeleton className="mt-6 aspect-video min-h-[200px] w-full" />
-        <Skeleton className="mt-4 h-24 w-full" />
-        <Skeleton className="mt-4 h-11 w-full" />
-        <Skeleton className="mx-auto mt-4 h-13 w-40" />
-        <div className="mt-8 grid gap-2">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+      <SiteHeader links={[{ href: "/playlists", label: "Playlists" }]} />
+      <main id="main" className="flex-1">
+        <Skeleton className="aspect-video min-h-[200px] w-full rounded-none" />
+        <Skeleton className="h-24 w-full rounded-none lg:hidden" />
+        <div className="grid gap-2 px-4 py-3">
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+        <div className="grid gap-px">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-[52px] w-full rounded-none" />
+          ))}
         </div>
       </main>
-      <SiteFooter size="narrow" />
+      <SiteFooter mobileOnly />
     </div>
   );
 }

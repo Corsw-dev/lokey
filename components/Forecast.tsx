@@ -40,19 +40,19 @@ export function Forecast() {
       />
 
       <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-4 sm:px-6">
-        <header className={`${chrome} flex min-h-12 items-center justify-between gap-4`}>
+        <header className={`${chrome} flex h-12 items-center justify-between gap-4`}>
           <span className="flex items-center gap-2">
-            <Mark className="h-5 w-auto" />
+            <Mark className="h-[18px] w-auto" />
             <span className="text-heading">Forecast</span>
           </span>
           <Link href="/" className="navlink">
-            <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
             Lokey
           </Link>
         </header>
 
         <main id="main" className="flex flex-1 flex-col justify-center py-8">
-          <h1 className={`${chrome} bc-title mb-6`}>{room.name}</h1>
+          <h1 className={`${chrome} mb-4 text-title`}>{room.name}</h1>
 
           <YouTubePlayer hostRef={hostRef} />
 

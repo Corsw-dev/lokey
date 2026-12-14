@@ -4,8 +4,13 @@ import { useSyncExternalStore } from "react";
 
 /** What we keep locally about a playlist. The edit token is the only copy that
  *  will ever exist — unrecoverable by design, because there is no account to
- *  recover it against. Absent means we imported it and can only read. */
-export type Saved = { code: string; title: string; editToken?: string };
+ *  recover it against. Absent means we imported it and can only read.
+ *
+ *  `tracks` and `listed` are what the list page shows beside it (a count chip,
+ *  Public or Private). They are written when the playlist is made or imported,
+ *  so entries saved before that simply have neither, and the page shows nothing
+ *  rather than guessing. */
+export type Saved = { code: string; title: string; editToken?: string; tracks?: number; listed?: boolean };
 
 const KEY = "lokey:playlists";
 const EMPTY: Saved[] = [];

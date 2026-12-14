@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { CircleAlert } from "lucide-react";
 import { Grooves } from "./Grooves";
 
-/** Empty: nothing is wrong, nothing is here yet. A small groove drawing, one
- *  sentence about what will appear, and at most one action. */
+/** Empty: nothing is wrong, nothing is here yet. A 96px groove glyph, one line
+ *  about what will appear, and at most one action. Left-aligned, compact. */
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-5 px-4 py-12 text-center">
-      <Grooves className="h-20 w-auto" />
-      <p className="max-w-[36ch] text-body text-pretty text-ink-2">{children}</p>
+    <div className="flex flex-col items-start gap-3 py-6">
+      <Grooves className="h-[50px] w-24" />
+      <p className="max-w-[44ch] text-body-sm text-pretty text-ink-2">{children}</p>
       {action}
     </div>
   );
@@ -22,9 +22,11 @@ export function EmptyState({ children, action }: { children: ReactNode; action?:
 export function ErrorState({ children }: { children: ReactNode }) {
   const router = useRouter();
   return (
-    <div role="alert" className="flex flex-col items-center gap-4 px-4 py-12 text-center">
-      <CircleAlert size={24} strokeWidth={1.5} aria-hidden="true" className="text-danger" />
-      <p className="max-w-[36ch] text-body text-pretty text-ink-1">{children}</p>
+    <div role="alert" className="flex flex-col items-start gap-3 py-6">
+      <p className="flex max-w-[44ch] items-start gap-2 text-body-sm text-pretty text-ink-1">
+        <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-danger" />
+        {children}
+      </p>
       <button type="button" onClick={() => router.refresh()} className="btn btn-secondary">
         Try again
       </button>

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CircleAlert, ChevronDown } from "lucide-react";
+import { Check, CircleAlert, ChevronDown, X } from "lucide-react";
 import { plainError } from "./States";
+import { Switch } from "./Switch";
 import { TITLE_MAX, TRACKS_MAX, type StoredTrack } from "@/lib/playlists";
 import { tracksFromLink } from "@/lib/addTracks";
 import { useSavedPlaylists } from "@/lib/savedPlaylists";
@@ -81,7 +82,7 @@ export function PlaylistEditor({
 
   return (
     <details className="group mt-4 border-t border-hairline">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-label text-ink-2 hover:text-ink-1 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-label text-ink-2 hover:text-ink-1 [&::-webkit-details-marker]:hidden">
         <span>Edit · yours</span>
         <ChevronDown
           size={16}
@@ -124,36 +125,28 @@ export function PlaylistEditor({
         onChange={(e) => setTitle(e.target.value)}
       />
 
-      <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-body-sm text-ink-2">
-        <input
-          type="checkbox"
-          checked={listed}
-          onChange={(e) => setListed(e.target.checked)}
-          className="size-5"
-        />
-        Show in Global
-      </label>
+      <Switch checked={listed} onChange={setListed} label="Show in Global" help="Anyone browsing Lokey can find it." />
 
-      <ol className="mt-3 border-b border-hairline">
+      <ol className="mt-1 border-b border-hairline">
         {tracks.map((t, i) => (
-          <li key={`${t.v}-${i}`} className="flex items-center gap-3 border-t border-hairline py-1">
-            <span className="num w-6 shrink-0 text-caption text-ink-3">
+          <li key={`${t.v}-${i}`} className="flex flex-wrap items-center gap-3 border-t border-hairline py-1.5">
+            <span className="num w-6 shrink-0 text-right text-caption text-ink-3">
               {String(i + 1).padStart(2, "0")}
             </span>
-            <span className="min-w-0 flex-1 truncate text-body-sm text-ink-2">{t.t}</span>
+            <span className="min-w-0 flex-1 truncate text-body-sm text-ink-1">{t.t}</span>
             <button
               type="button"
               onClick={() => setTracks((list) => list.filter((_, j) => j !== i))}
               aria-label={`Remove ${t.t}`}
-              className="btn btn-ghost shrink-0"
+              className="btn btn-ghost btn-sm btn-icon shrink-0"
             >
-              Remove
+              <X size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
           </li>
         ))}
       </ol>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         {/* Secondary: this page's one primary is Play. */}
         <button
           type="button"
@@ -167,13 +160,13 @@ export function PlaylistEditor({
         <span
           role="status"
           aria-live="polite"
-          className={`flex items-center gap-1.5 text-body-sm ${isSaved ? "text-success" : "text-danger"}`}
+          className={`flex items-center gap-1.5 text-caption ${isSaved ? "text-secondary-strong" : "text-danger"}`}
         >
           {note &&
             (isSaved ? (
-              <Check size={16} strokeWidth={1.75} aria-hidden="true" />
+              <Check size={14} strokeWidth={2} aria-hidden="true" />
             ) : (
-              <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
+              <CircleAlert size={14} strokeWidth={1.75} aria-hidden="true" />
             ))}
           {note}
         </span>
