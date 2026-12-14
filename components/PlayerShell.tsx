@@ -123,7 +123,7 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
         {/* DOCK: solid, nothing over the video. */}
         <section
           aria-label="Now playing"
-          className="flex flex-col gap-2 border-t border-hairline bg-surface px-4 py-3 max-lg:order-2 lg:col-span-full lg:row-start-2 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1fr)] lg:items-center lg:gap-6 lg:px-6 lg:py-0"
+          className="flex flex-col gap-2 border-t border-hairline bg-surface px-4 py-3 max-lg:order-2 lg:col-span-full lg:row-start-2 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto] lg:items-center lg:gap-6 lg:px-6 lg:py-0"
         >
           <NowPlaying
             dock
