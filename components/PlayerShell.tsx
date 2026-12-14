@@ -97,7 +97,7 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
               className="max-lg:order-1 lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:p-4"
               innerClassName="w-full lg:w-[min(100%,calc((100dvh_-_152px)*16/9))]"
               flush
-              playerClassName="lg:rounded-card lg:border lg:border-hairline"
+              playerClassName="lg:rounded-card lg:outline lg:outline-1 lg:outline-hairline"
             >
               {/* Decorative, driven by play/pause only: see Wave.tsx. Over the video
                   from lg, in the middle band (top 17% and bottom 27% stay clear of
@@ -121,7 +121,7 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
               hostRef={decks.hosts[id]}
               className="max-lg:order-3 max-lg:px-4 max-lg:pt-3 lg:col-start-1 lg:row-start-3 lg:px-6 lg:pt-3 xl:relative xl:z-10 xl:col-start-2 xl:row-start-1 xl:self-start xl:border-b xl:border-hairline xl:p-0"
               innerClassName="w-60 max-w-full xl:w-full"
-              playerClassName="border border-hairline xl:rounded-none xl:border-0"
+              playerClassName="outline outline-1 outline-hairline xl:rounded-none xl:outline-0"
               header={<UpNext track={decks.next} className="w-60 max-w-full xl:w-full xl:border-b xl:border-hairline xl:px-4" />}
             />
           );
