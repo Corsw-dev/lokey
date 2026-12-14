@@ -11,14 +11,14 @@ import { displayArtist, displayTitle } from "@/lib/player";
 import { Backdrop } from "./Backdrop";
 import { Mark } from "./Mark";
 import { NowPlaying } from "./NowPlaying";
-import { YouTubePlayer } from "./YouTubePlayer";
+import { Decks } from "./Decks";
 import { Seek, Controls } from "./Transport";
 
 export function Forecast() {
   const [roomIndex, setRoomIndex] = useState(0);
   const room = FORECAST[roomIndex];
 
-  const { hostRef, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
+  const { decks, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
     useQueue(room.tracks);
 
   // Chrome gets out of the way once it's playing and you've stopped touching
@@ -54,7 +54,7 @@ export function Forecast() {
         <main id="main" className="flex flex-1 flex-col justify-center py-8">
           <h1 className={`${chrome} mb-4 text-title`}>{room.name}</h1>
 
-          <YouTubePlayer hostRef={hostRef} />
+          <Decks decks={decks} />
 
           <div className={`${chrome} mt-6`}>
             {/* Four weather rooms: too many for a segmented control, so chips. */}

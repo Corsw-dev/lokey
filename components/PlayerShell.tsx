@@ -9,7 +9,7 @@ import { SiteFooter, SiteHeader, pageFrame, type NavLink } from "./SiteChrome";
 import { ThemeSwitch } from "./ThemeSwitch";
 import { TrackList } from "./TrackList";
 import { Wave } from "./Wave";
-import { YouTubePlayer } from "./YouTubePlayer";
+import { Decks } from "./Decks";
 import { Controls, Seek } from "./Transport";
 
 type Props = {
@@ -49,7 +49,7 @@ function hookOf(track: Track, duration: number) {
  *  YouTube's controls. The one thing over the player is the decorative wave,
  *  confined to its middle band. */
 export function PlayerShell({ queue, tracks, links, meta, title, railTitle, footer, below }: Props) {
-  const { hostRef, ready, playing, elapsed, duration, index, track, notice, skip, toggle, pick, seek } = queue;
+  const { decks, ready, playing, elapsed, duration, index, track, notice, skip, toggle, pick, seek } = queue;
   const hook = hookOf(track, duration);
 
   return (
@@ -65,7 +65,7 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
             and below, so it is contained and letterboxed in canvas colour. */}
         <section aria-label="Player" className="lg:col-start-1 lg:row-start-1 lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:p-3">
           <div className="relative w-full lg:w-[min(100%,calc((100dvh_-_136px)*16/9))]">
-            <YouTubePlayer hostRef={hostRef} flush className="lg:rounded-control" />
+            <Decks decks={decks} />
             {/* Decorative, driven by play/pause only: see Wave.tsx. Over the video
                 from lg, in the middle band (top 15% and bottom 22% stay clear of
                 YouTube's title bar and controls); its own strip below on a phone. */}
