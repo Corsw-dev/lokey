@@ -148,10 +148,12 @@ Every interactive component ships default, hover, pressed, focus-visible, disabl
 - **Grid first**, CSS Grid, never `calc()` percentage hacks (the one exception is the stage width, which has to equal the height that keeps the player 16:9).
 - **The listening shell** (`PlayerShell`, the home page and a playlist):
   - **From `lg` (1024 px)** the page is exactly `100dvh`, three rows: header **48 px**, stage (the rest), dock **64 px**. Header and dock are solid bars with a hairline, so nothing sits over YouTube's own title bar or controls.
-  - **Stage:** the real player, 16:9, centred, fitted by **contain**: `width: min(100%, (100dvh - 136px) * 16/9)` with a 12 px margin, letterboxed in canvas colour. Never cropped, never moved in the tree, sized with CSS only.
-  - **Dock:** left, the now-playing bug; centre, previous, play, next, then the seek bar with a mono time either side; right, the theme control, with room beside it for a Hooks switch.
-  - **From `xl` (1280 px)** a 300 px queue rail sits beside the stage, scrolling inside itself. **Its top 216 px stays empty** (no placeholder): a later branch puts a 200 × 200 "Up next" tile there. Between `lg` and `xl` the queue sits below the dock.
-  - **Below `lg`** it stacks: header, video (full width, 219 px tall at 390 px), the wave in its own 96 px strip, the now-playing bug, one row of controls and seek, the queue, then a footer carrying the theme control.
+  - **Two decks, one rule.** There are two YouTube players (the live one, and the next track warming up behind it), and **both are always on screen**. They are direct children of `<main>`, always deck 0 then deck 1, and **never re-parented**: moving an iframe reloads it. Which one is live changes only the classes on it (grid area, width, the wave), so a swap is pure CSS. In single mode (iPhone, iPad) only deck 0 renders and the layout is the one-player layout.
+  - **Stage (the live deck):** the real player, 16:9, centred, fitted by **contain**: `width: min(100%, (100dvh - 136px) * 16/9)` with a 12 px margin, letterboxed in canvas colour. Never cropped, sized with CSS only. The wave lives inside the live deck's box, so it only ever draws over the live player.
+  - **The idle deck:** from `xl` it fills the rail's reserved top slot (300 px wide, 200 px tall, plus a 16 px mono "Up next · title" caption: 216 px in all, over the rail's empty padding). From `lg` to `xl` it is its own row between the dock and the queue, left-aligned, 240 px wide and at least 200 tall. Below `lg` it follows the dock, 240 wide. Never under 200 × 200, nothing drawn over it, controls on.
+  - **Dock:** left, the now-playing bug; centre, previous, play, next, then the seek bar with a mono time either side; right, the **Hooks chip** (only when some track has a hook) and the theme control. Below `lg` the Hooks chip has a row of its own.
+  - **From `xl` (1280 px)** a 300 px queue rail sits beside the stage, scrolling inside itself, with the idle deck above its list. Between `lg` and `xl` the queue sits below the idle deck.
+  - **Below `lg`** it stacks: header, the live video (full width, 219 px tall at 390 px) with the wave in its own 96 px strip, the dock (bug, one row of controls and seek, the Hooks chip), the idle deck, the queue, then a footer carrying the theme control.
   - **A playlist** uses the same shell. The owner's editor sits **below the player**: below the fold on desktop, after the queue on a phone. It renders nothing for anyone without the edit token.
 - **Form and list pages** (`/playlists`, `/curated`, `/global`, 404): a **960 px column, left-aligned** flush with the wordmark, never a lone centred column. `/playlists` is two columns from `lg` (a 420 px form beside Yours); one column below `md`.
 - **Density numbers:** header 48 · dock 64 · queue and list rows 52 to 56 · fields 44 · buttons 40 (small 32) · chips 28 · badges 22 · section gap 24 to 32 · page padding 16 (24 from `sm`).
@@ -230,6 +232,12 @@ A dense row, not a grid of equal cards. The whole row is the link. Left: the tit
 
 - **Seek bar:** a native range input (44 px hit area, keyboard, `aria-valuetext` "1:12 of 3:48") over a drawn 4 px track. Unplayed: Hairline. Played: **Forest**. Thumb: ink-1, 14 px, the focus ring on the thumb.
 - **Hook strip** (`HookStrip`, the point strip): a 6 px track with the hook window in Forest and mono timecodes under it (window left, length right). A picture of data, so it carries `role="img"` and "Hook 1:12 to 1:52 of 3:48". **Real window data only**, and no waveform. `Seek` takes an optional `hook`; below `lg` the strip sits under the bar, from `lg` the chip stands in.
+
+### Hooks (the point strip's data, and where it is edited)
+
+- **Hooks chip** (`HookSwitch`): a filter chip labelled "Hooks", `aria-pressed`, 28 px to the eye and 44 px to the finger, in the dock beside the theme control. **On is green** (a check, Green Wash, Forest text): it is playback state. Off is the neutral chip. It renders only when some track in the list has a hook, so rooms without hooks never show it.
+- **Hook chip and strip:** the dock's bug carries a green badge "Hook 1:12–1:52" in mono, and below `lg` the strip under the seek bar shows the window inside the whole track. A hook found by the auto-pick (not set by a person) adds a small mono **auto** tag next to both. With hooks on, the seek bar *is* the hook (its length is the window), so the strip is shown only with hooks off.
+- **Hook editor** (`HookEditor`, in the owner's playlist editor, one per track row): collapsed it is a small chip-like row, a **green wash chip "Hook 1:12 to 1:52" in mono** when a window is set and a neutral "Full song" outline when not. Open, it has two `field` inputs (44 px, 16 px text, mono: Start and End), `btn-secondary btn-sm` for "Set start to now" and "Set end to now" (only when that track is the one playing), a ghost Clear, and an inline Danger message with an alert icon when the times do not make a window ("End has to come after start."). Nothing reaches the playlist until both boxes are valid.
 
 ### Groove lines (the court lines)
 
@@ -423,4 +431,4 @@ The component layer after the tokens in `globals.css` (`btn`, `field`, `chip`, `
 - **Numbers** go through `fmt` and the `num` utility. **Icons** are imported by name.
 - **Verification:** `python3 scripts/check-contrast.py` re-verifies every pair (text on all four surfaces and on both washes at 4.5:1, both fills with their ink at 4.5:1, Control Edge, focus ring and data marks at 3:1, accent saturation under 80 %), that this file and `globals.css` carry identical token blocks, and that `lib/theme.ts` matches the Night tokens.
 
-Not built: hook data and its editor (a separate branch; `Seek`, the bug and the wave already read it from the track), an offline banner, an Open Graph image, toasts and sheets.
+Not built: an offline banner, an Open Graph image, toasts and sheets.

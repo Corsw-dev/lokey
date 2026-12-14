@@ -171,10 +171,15 @@ React, with the player factory and the clock injected, so
   one deck, one tile, no preload, hard cuts, and the hook's end handed to YouTube
   as `endSeconds`, which is the behaviour before crossfade existed.
 - **Both decks stay visible.** This is the one thing NAUX does differently (its
-  bundle suggests the player is hidden). The live deck is the big tile, the idle
-  deck a small "Up next" tile under it, at least 200 wide and 200 tall, nothing
-  drawn over either, controls on. When they swap, only classes change (`order-*`
-  and a width): an iframe is never moved in the DOM, because that reloads it.
+  bundle suggests the player is hidden). The live deck is the stage, contain-fitted
+  and never cropped. The idle deck is an "Up next" tile, always at least 200 wide
+  and 200 tall: in the queue rail's reserved top slot from `xl` (300 wide), in its
+  own row from `lg`, after the dock on a phone. Nothing is drawn over either one
+  except the live deck's decorative wave (the accepted risk below), controls on.
+  Both decks are direct children of `<main>` in `components/PlayerShell.tsx`,
+  always deck 0 then deck 1. When they swap, only classes change (grid area,
+  width, which one holds the wave): an iframe is never moved in the DOM, because
+  that reloads it.
 - **Accepted, unverified risk.** Two players audible at once (for up to 1.5 s)
   and a muted preload player have **not** been checked against the YouTube
   Developer Policies or Required Minimum Functionality. The owner accepted that
