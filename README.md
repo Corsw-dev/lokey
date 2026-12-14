@@ -1,6 +1,6 @@
 # Lokey
 
-Two rooms, one player.
+Two rooms, two players, one of them audible.
 
 - **`/`** — Lokey. One rotation of chill R&B, led by DJ sessions and
   sets: Noise Complaints' *A Late Night R&B Experience*, The Lot Radio, Boiler
@@ -13,8 +13,9 @@ Two rooms, one player.
   *Show in Global*.
 - **`/global`** — playlists people chose to list. Opt-in per playlist, noindex.
 
-Audio comes from the YouTube IFrame API. **The player is visible on purpose and
-must stay that way** — see the compliance note below before changing it.
+Audio comes from the YouTube IFrame API. **Every player is visible on purpose
+and must stay that way** — there are two, see "Two decks" and the compliance
+note below before changing either.
 
 A sample build by [Scene](https://scenestudio.corsw.com).
 
@@ -87,14 +88,16 @@ songs. The curated rooms and the main rotation carry no cues and are untouched.
   keeps a cue only if both numbers are whole, `0 <= s < e <= 43200` (12 h); a bad
   cue is dropped and the track kept. The API create and PATCH routes go through
   that parser, and `refreshTracks` (the 30-day title refresh) keeps cues.
-- **Playback.** `lib/useYouTube.ts` calls `loadVideoById({videoId,
-  startSeconds, endSeconds})`; YouTube fires ENDED at the end, which skips
-  ahead. `seekTo()` cancels `endSeconds`, so the 4Hz poll also cuts when the
-  playhead passes `end`. A hard cut, one visible player, controls on.
+- **Playback.** With two decks (below) the engine ends a hooked track itself:
+  it leaves at `min(end, duration - 1.5)` and crossfades into the next one, so
+  the live deck is never given `endSeconds`. In single-deck mode (iPhone, iPad)
+  `lib/deckEngine.ts` calls `loadVideoById({videoId, startSeconds, endSeconds})`
+  and YouTube fires ENDED at the end; `seekTo()` cancels `endSeconds`, so the
+  4Hz poll also cuts when the playhead passes `end`.
   While a cue is active the seek bar and Media Session position span
   `start..end`; seeking maps back to absolute seconds (`playWindow` in
-  `lib/player.ts`). Turning the switch on or off, or saving a new cue for the
-  playing track, reloads that track.
+  `lib/player.ts`). Turning the switch on or off, or saving a new start for the
+  playing track, hard-cuts that track.
 - **Editing.** Owners get a Hook row per track in the playlist editor: start and
   end as `m:ss` (or plain seconds), "Set start to now" / "Set end to now" on the
   track that is loaded in the player, a Clear button. Nothing invalid reaches the
@@ -102,12 +105,67 @@ songs. The curated rooms and the main rotation carry no cues and are untouched.
 - **Hand-set on purpose.** No replay-heatmap scraping and no audio analysis:
   a person picks the moment, so a cue is a decision, not a guess. Whether to
   scrape for suggestions later is a separate call, not made here.
-- **No crossfade.** It needs two players audible at once, plus a muted preload
-  player. Overlapping playback has not been checked against the Developer
-  Policies, and a hidden or muted second player is the pattern the compliance
-  section below forbids. Revisit only after reading the policies for it.
 - **The 30-day clock does not apply to cue numbers.** They are ours, not API
   data. The video id and title they sit beside still follow the clock below.
+
+## Two decks
+
+Playlists, curated rooms, Forecast and the main rotation all play through
+`lib/deckEngine.ts`: two YouTube players, one audible and one warming up
+behind it, crossfading the way naux.party does
+(`research/reports/naux-reverse-engineering.md`). It is a plain TS class, no
+React, with the player factory and the clock injected, so
+`lib/deckEngine.test.ts` drives it with fake players and mock timers.
+`lib/useDecks.ts` is the React side, `components/Decks.tsx` the two tiles.
+
+- **Preload.** Once the live deck is really playing, the idle deck loads the
+  *next* track muted, at volume 0, at its start second, and on its first
+  PLAYING event pauses and `seekTo`s that second. Nothing is preloaded on a page
+  that has not been played yet.
+- **Handoff.** A 250 ms tick watches the live deck. At the leave point
+  (`min(hook end, duration - 1.5)`; `duration - 1.5` with hooks off or no cue)
+  the idle deck is unmuted at volume 0 and played. When it is really PLAYING the
+  page moves to that track and the two cross for 1.5 s in 40 ms steps, equal
+  power (`round(100 sin)` in, `round(100 cos)` out). Then the old deck is paused
+  and muted and starts preloading the track after.
+- **Holding.** If the next deck is still loading at the leave point, the live
+  one keeps playing and the handoff happens the moment the next one parks. A
+  track that runs out first is handed over with no fade.
+- **Manual moves.** Next, with the next deck ready, is the same fade, at once.
+  Prev, picking a track, a hook toggle and a cue edit are hard cuts: the live
+  deck is reloaded (`loadVideoById`) and the next track is preloaded again.
+  Seek is `seekTo` on the live deck.
+- **Engine states.** Each deck is `empty` (nothing on it), `loading` (preload
+  under way), `ready` (parked at its start second) or `live` (the one being
+  heard). While a fade runs, the old deck is already `empty` and keeps its volume
+  ramp until it is paused.
+- **When things go wrong.** A load that has not produced a picture in 20 s is
+  retried once, then that track is skipped with "That one won't embed. Skipping."
+  An incoming deck that does not reach PLAYING in 6 s is nudged once (`playVideo`
+  again), then skipped. An embed error skips at once, as it always did. Skipped
+  tracks are remembered until the list changes. Both timers wait while the tab is
+  hidden, because a hidden tab throttles YouTube as well as timers. For a few
+  seconds after a deck goes live the engine un-mutes it if the browser or
+  YouTube muted it, and after that leaves the volume alone: the controls are on,
+  and a listener's own mute is theirs.
+- **iPhone and iPad hard-cut.** On iOS the IFrame `setVolume` is ignored, so
+  there is nothing to fade with. `isIosLike()` (iPhone, iPad, iPod, and iPadOS,
+  which reports itself as a MacIntel with touch points) selects *single* mode:
+  one deck, one tile, no preload, hard cuts, and the hook's end handed to YouTube
+  as `endSeconds`, which is the behaviour before crossfade existed.
+- **Both decks stay visible.** This is the one thing NAUX does differently (its
+  bundle suggests the player is hidden). The live deck is the big tile, the idle
+  deck a small "Up next" tile under it, at least 200 wide and 200 tall, nothing
+  drawn over either, controls on. When they swap, only classes change (`order-*`
+  and a width): an iframe is never moved in the DOM, because that reloads it.
+- **Accepted, unverified risk.** Two players audible at once (for up to 1.5 s)
+  and a muted preload player have **not** been checked against the YouTube
+  Developer Policies or Required Minimum Functionality. The owner accepted that
+  for this hobby project on 2026-12-14. If this ever becomes more than that,
+  read the policies for overlapping playback first. Related: RMF forbids
+  autoplay unless more than 50% of the player is visible, and the idle tile
+  autoplays muted while preloading, which can be below the fold on a short
+  screen.
 
 ## Playback compliance — read before touching the player
 
@@ -115,9 +173,9 @@ The player used to be a 1px offscreen iframe playing audio only. That breached
 three separate YouTube rules, so v0.0.4 fixed it. Do not undo any of this:
 
 - **Developer Policies III.I.9** forbids playing from "a player that is not
-  displayed in the page, tab, or screen that the user is viewing". The player is
-  visible on every page that plays, and Forecast's idle-fade deliberately
-  excludes it.
+  displayed in the page, tab, or screen that the user is viewing". Every player
+  (both decks) is visible on every page that plays, and Forecast's idle-fade
+  deliberately excludes them.
 - **III.I.7** forbids separating or isolating the audio component.
 - **Required Minimum Functionality** sets a **200×200 minimum viewport**, forbids
   autoplay unless >50% of the player is visible, and forbids drawing overlays in
