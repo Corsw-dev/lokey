@@ -5,7 +5,7 @@ import type { Track } from "./queue";
 import { displayArtist, displayTitle, hasCue, playWindow, step } from "./player";
 import { useHook, setHook } from "./useHook";
 import { setPlayhead } from "./playhead";
-import { useYouTube } from "./useYouTube";
+import { useDecks } from "./useDecks";
 
 /** Queue state, keyboard, Media Session, and dead-track recovery — everything
  *  every page shares. The markup is where the pages actually differ. */
@@ -21,24 +21,28 @@ export function useQueue(tracks: Track[]) {
     [tracks.length],
   );
 
-  const yt = useYouTube({
-    onEnded: () => skip(1),
-    onError: () => {
-      setNotice("That one won't embed. Skipping.");
-      skip(1);
+  // Two players now, run by lib/deckEngine.ts: it crossfades into the next
+  // track on its own and tells us (`onAdvance`) which index it moved to. What the
+  // page wants playing goes back to it through `sync` below.
+  const yt = useDecks({
+    onAdvance: setIndex,
+    onNotice: setNotice,
+    // Counts a press on the iframe's own play button too, not only ours.
+    onStarted: () => {
+      started.current = true;
     },
   });
 
-  const { ready, playing, load, play, pause, now } = yt;
-  const track = tracks[index];
+  const { ready, playing, play, pause, now, sync } = yt;
+  // The list can shrink under the index (an edit saved elsewhere); the reset
+  // below catches up a render later, so this render must not read past the end.
+  const track = tracks[index] ?? tracks[0];
 
   // Hooks: with the switch on, a track that has a cue plays only start..end.
   // The seek bar and Media Session then see that window, not the whole video —
   // `elapsed`, `duration` and `seek` below are hook-relative, so no page has to
   // know. A track without a cue (all of the curated QUEUE) comes through as is.
   const hook = useHook();
-  const start = hook ? track.start : undefined;
-  const end = hook ? track.end : undefined;
   const win = playWindow(track, hook, yt.duration);
   const offset = win.cued ? win.start : 0;
   const span = Math.max(win.end - win.start, 0);
@@ -58,9 +62,11 @@ export function useQueue(tracks: Track[]) {
     setIndex(0);
   }
 
+  // Tell the engine what is wanted. It works out for itself whether that is
+  // nothing (it is already there), a crossfade (the next track), or a hard cut.
   useEffect(() => {
-    if (ready) load(track.yt, started.current, start, end);
-  }, [ready, load, track.yt, start, end]);
+    sync({ tracks, index, hook }, started.current);
+  }, [sync, ready, tracks, index, hook]);
 
   // Tells the hook editor which video this is and how to read its playhead.
   useEffect(() => {
@@ -160,8 +166,12 @@ export function useQueue(tracks: Track[]) {
     } catch { /* position raced past duration between polls */ }
   }, [elapsed, duration]);
 
+  // What the Decks component draws: both players, which one is live, what is up next.
+  const decks = { hosts: yt.hosts, mode: yt.mode, live: yt.view.live, next: tracks[yt.view.next ?? -1] ?? null };
+
   return {
     ...yt,
+    decks,
     elapsed,
     duration,
     seek,

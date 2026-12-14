@@ -8,13 +8,13 @@ import { useQueue } from "@/lib/useQueue";
 import { displayArtist, displayTitle } from "@/lib/player";
 import { Backdrop } from "./Backdrop";
 import { Mark } from "./Mark";
-import { YouTubePlayer } from "./YouTubePlayer";
+import { Decks } from "./Decks";
 import { Seek, Controls } from "./Transport";
 
 const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
 
 export function Stage() {
-  const { hostRef, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
+  const { decks, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
     useQueue(QUEUE);
 
   // Client-side only: the server has no idea what time it is where you are,
@@ -82,7 +82,7 @@ export function Stage() {
         {/* The player is visible and stays visible — see YouTubePlayer for why. */}
         <div className="rise mx-auto w-full max-w-5xl" style={{ animationDelay: "200ms" }}>
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-7">
-            <YouTubePlayer hostRef={hostRef} className="sm:w-[380px] sm:shrink-0" />
+            <Decks decks={decks} className="sm:w-[380px] sm:shrink-0" />
 
             <div className="flex min-w-0 flex-1 flex-col gap-5">
               <div className="min-w-0">

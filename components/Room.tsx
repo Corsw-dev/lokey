@@ -7,7 +7,7 @@ import { useQueue } from "@/lib/useQueue";
 import { displayArtist, displayTitle } from "@/lib/player";
 import { Backdrop } from "./Backdrop";
 import { Mark } from "./Mark";
-import { YouTubePlayer } from "./YouTubePlayer";
+import { Decks } from "./Decks";
 import { Seek, Controls } from "./Transport";
 import { HookSwitch } from "./HookSwitch";
 
@@ -28,7 +28,7 @@ type Props = {
  *  art rather than footage, with the gradient base underneath carrying the
  *  screen whenever the art is missing or slow. */
 export function Room({ title, tracks, note, back, editor }: Props) {
-  const { hostRef, ready, playing, elapsed, duration, index, track, notice, skip, toggle, pick, seek } =
+  const { decks, ready, playing, elapsed, duration, index, track, notice, skip, toggle, pick, seek } =
     useQueue(tracks);
 
   return (
@@ -52,7 +52,7 @@ export function Room({ title, tracks, note, back, editor }: Props) {
           </h1>
           {note && <p className={`${label} mb-5 text-center text-ink-faint`}>{note}</p>}
 
-          <YouTubePlayer hostRef={hostRef} className="mt-4" />
+          <Decks decks={decks} className="mt-4" />
 
           <p className="mt-6 truncate text-center text-[15px] leading-tight text-ink-muted">
             {displayTitle(track)}

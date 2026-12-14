@@ -9,7 +9,7 @@ import { useIdle } from "@/lib/useIdle";
 import { displayArtist, displayTitle } from "@/lib/player";
 import { Backdrop } from "./Backdrop";
 import { Mark } from "./Mark";
-import { YouTubePlayer } from "./YouTubePlayer";
+import { Decks } from "./Decks";
 import { Seek, Controls } from "./Transport";
 
 const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
@@ -18,7 +18,7 @@ export function Forecast() {
   const [roomIndex, setRoomIndex] = useState(0);
   const room = FORECAST[roomIndex];
 
-  const { hostRef, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
+  const { decks, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
     useQueue(room.tracks);
 
   // Chrome gets out of the way once it's playing and you've stopped touching
@@ -55,7 +55,7 @@ export function Forecast() {
             {room.name}
           </h1>
 
-          <YouTubePlayer hostRef={hostRef} />
+          <Decks decks={decks} />
 
           <div className={`${chrome} mt-6`}>
             {/* Weather as plain words. Pills would shout; this is the quiet page. */}
