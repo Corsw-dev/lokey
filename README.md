@@ -31,7 +31,7 @@ A sample build by [Scene](https://scenestudio.corsw.com).
 ```bash
 pnpm install
 pnpm dev
-pnpm test        # node:test — time formatting, index wrapping, title/artist rules
+pnpm test        # node:test — time formatting, index wrapping, title/artist rules, hook cues
 pnpm typecheck && pnpm lint && pnpm build
 ```
 
@@ -89,6 +89,40 @@ it usually isn't — add a `label` and a `by`. Regression cases live in
 
 If a track dies in the wild, the player catches YouTube's error, says so, and
 moves on.
+
+## Hooks
+
+A playlist track can carry a **hook**: a start and an optional end second. With
+hooks on (the default, remembered in `localStorage` as `lokey:hooks`) that track
+plays only from `start` to `end`, then the queue moves on. Hooks off plays whole
+songs. The curated rooms and the main rotation carry no cues and are untouched.
+
+- **Shape.** `Track` has `start?`/`end?`; stored playlists have `s?`/`e?` inside
+  the existing `tracks` jsonb, so there is no migration. `parseStoredTracks`
+  keeps a cue only if both numbers are whole, `0 <= s < e <= 43200` (12 h); a bad
+  cue is dropped and the track kept. The API create and PATCH routes go through
+  that parser, and `refreshTracks` (the 30-day title refresh) keeps cues.
+- **Playback.** `lib/useYouTube.ts` calls `loadVideoById({videoId,
+  startSeconds, endSeconds})`; YouTube fires ENDED at the end, which skips
+  ahead. `seekTo()` cancels `endSeconds`, so the 4Hz poll also cuts when the
+  playhead passes `end`. A hard cut, one visible player, controls on.
+  While a cue is active the seek bar and Media Session position span
+  `start..end`; seeking maps back to absolute seconds (`playWindow` in
+  `lib/player.ts`). Turning the switch on or off, or saving a new cue for the
+  playing track, reloads that track.
+- **Editing.** Owners get a Hook row per track in the playlist editor: start and
+  end as `m:ss` (or plain seconds), "Set start to now" / "Set end to now" on the
+  track that is loaded in the player, a Clear button. Nothing invalid reaches the
+  list or the API.
+- **Hand-set on purpose.** No replay-heatmap scraping and no audio analysis:
+  a person picks the moment, so a cue is a decision, not a guess. Whether to
+  scrape for suggestions later is a separate call, not made here.
+- **No crossfade.** It needs two players audible at once, plus a muted preload
+  player. Overlapping playback has not been checked against the Developer
+  Policies, and a hidden or muted second player is the pattern the compliance
+  section below forbids. Revisit only after reading the policies for it.
+- **The 30-day clock does not apply to cue numbers.** They are ours, not API
+  data. The video id and title they sit beside still follow the clock below.
 
 ## Playback compliance — read before touching the player
 

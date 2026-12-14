@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { Check, CircleAlert, ChevronDown, X } from "lucide-react";
 import { plainError } from "./States";
 import { Switch } from "./Switch";
-import { TITLE_MAX, TRACKS_MAX, type StoredTrack } from "@/lib/playlists";
+import { TITLE_MAX, TRACKS_MAX, withCue, type StoredTrack } from "@/lib/playlists";
 import { tracksFromLink } from "@/lib/addTracks";
 import { useSavedPlaylists } from "@/lib/savedPlaylists";
+import { HookEditor } from "./HookEditor";
 
 type Props = { code: string; title: string; tracks: StoredTrack[]; listed: boolean };
 
@@ -142,6 +143,10 @@ export function PlaylistEditor({
             >
               <X size={16} strokeWidth={1.75} aria-hidden="true" />
             </button>
+            <HookEditor
+              track={t}
+              onChange={(cue) => setTracks((list) => list.map((x, j) => (j === i ? withCue(x, cue) : x)))}
+            />
           </li>
         ))}
       </ol>

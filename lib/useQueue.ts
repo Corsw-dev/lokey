@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Track } from "./queue";
-import { displayArtist, displayTitle, step } from "./player";
+import { displayArtist, displayTitle, hasCue, playWindow, step } from "./player";
+import { useHook, setHook } from "./useHook";
+import { setPlayhead } from "./playhead";
 import { useYouTube } from "./useYouTube";
 
 /** Queue state, keyboard, Media Session, and dead-track recovery — everything
@@ -27,20 +29,44 @@ export function useQueue(tracks: Track[]) {
     },
   });
 
-  const { ready, playing, elapsed, duration, load, play, pause, seek } = yt;
+  const { ready, playing, load, play, pause, now } = yt;
   const track = tracks[index];
+
+  // Hooks: with the switch on, a track that has a cue plays only start..end.
+  // The seek bar and Media Session then see that window, not the whole video —
+  // `elapsed`, `duration` and `seek` below are hook-relative, so no page has to
+  // know. A track without a cue (all of the curated QUEUE) comes through as is.
+  const hook = useHook();
+  const start = hook ? track.start : undefined;
+  const end = hook ? track.end : undefined;
+  const win = playWindow(track, hook, yt.duration);
+  const offset = win.cued ? win.start : 0;
+  const span = Math.max(win.end - win.start, 0);
+  const elapsed = win.cued ? Math.min(Math.max(yt.elapsed - offset, 0), span) : yt.elapsed;
+  const duration = win.cued ? span : yt.duration;
+  const { seek: seekVideo } = yt;
+  const seek = useCallback((seconds: number) => seekVideo(seconds + offset), [seekVideo, offset]);
 
   // A new list is a new queue. Adjusted during render rather than in an effect
   // so the first paint is already on track 0 — no flash of the old room's song.
-  const [seenTracks, setSeenTracks] = useState(tracks);
-  if (seenTracks !== tracks) {
-    setSeenTracks(tracks);
+  // Keyed on the video ids, not the array: saving an edit re-renders the page
+  // with an equal-but-new array, and that must not throw you back to track 1.
+  const ids = tracks.map((t) => t.yt).join();
+  const [seenIds, setSeenIds] = useState(ids);
+  if (seenIds !== ids) {
+    setSeenIds(ids);
     setIndex(0);
   }
 
   useEffect(() => {
-    if (ready) load(track.yt, started.current);
-  }, [ready, load, track.yt]);
+    if (ready) load(track.yt, started.current, start, end);
+  }, [ready, load, track.yt, start, end]);
+
+  // Tells the hook editor which video this is and how to read its playhead.
+  useEffect(() => {
+    setPlayhead({ videoId: track.yt, now });
+    return () => setPlayhead(null);
+  }, [track.yt, now]);
 
   useEffect(() => {
     if (!notice) return;
@@ -134,5 +160,19 @@ export function useQueue(tracks: Track[]) {
     } catch { /* position raced past duration between polls */ }
   }, [elapsed, duration]);
 
-  return { ...yt, index, track, notice, skip, toggle, pick };
+  return {
+    ...yt,
+    elapsed,
+    duration,
+    seek,
+    index,
+    track,
+    notice,
+    skip,
+    toggle,
+    pick,
+    hook,
+    setHook,
+    hasCue: hasCue(track),
+  };
 }

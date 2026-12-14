@@ -95,29 +95,79 @@ export function normalizeTitle(raw: string): string | null {
 
 /** Stored shape. Short keys because they repeat on every row: at 100 tracks
  *  `v/t/a` is roughly a quarter smaller than `videoId/title/artist`. */
-export type StoredTrack = { v: string; t: string; a: string };
+export type StoredTrack = {
+  v: string;
+  t: string;
+  a: string;
+  /** Hook cue, whole seconds: where to start and where to cut. Ours, not
+   *  YouTube's, so the 30-day clock does not apply. Absent = whole song. */
+  s?: number;
+  e?: number;
+};
 
 export const TRACKS_MAX = 100;
 
+/** 12 hours. Longer than YouTube lets anyone upload. */
+export const CUE_MAX = 43200;
+
+const isSecond = (n: unknown): n is number =>
+  typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= CUE_MAX;
+
+/** Why a cue cannot be stored, or null if it can. The wire parser and the
+ *  editor share this, so what the form accepts is exactly what the API keeps. */
+export function cueProblem(s: unknown, e: unknown): string | null {
+  if (s != null && !isSecond(s)) return "Start is not a valid time.";
+  if (e != null && !isSecond(e)) return "End is not a valid time.";
+  if (typeof e === "number" && e <= (typeof s === "number" ? s : 0)) {
+    return "End has to come after start.";
+  }
+  return null;
+}
+
 export function toTrack(stored: StoredTrack): Track {
-  return { yt: stored.v, title: stored.t, artist: stored.a };
+  return {
+    yt: stored.v,
+    title: stored.t,
+    artist: stored.a,
+    ...(stored.s !== undefined && { start: stored.s }),
+    ...(stored.e !== undefined && { end: stored.e }),
+  };
 }
 
 export function fromTrack(track: Track): StoredTrack {
-  return { v: track.yt, t: track.title, a: track.artist };
+  return {
+    v: track.yt,
+    t: track.title,
+    a: track.artist,
+    ...(track.start !== undefined && { s: track.start }),
+    ...(track.end !== undefined && { e: track.end }),
+  };
+}
+
+/** The track with its cue replaced. An empty cue clears it. */
+export function withCue(track: StoredTrack, cue: { s?: number; e?: number }): StoredTrack {
+  return { v: track.v, t: track.t, a: track.a, ...cue };
 }
 
 /** Validates a decoded JSON payload from the wire. Anything that isn't exactly
- *  the expected shape is dropped rather than coerced. */
+ *  the expected shape is dropped rather than coerced; a malformed hook cue is
+ *  dropped on its own and the track is kept. */
 export function parseStoredTracks(value: unknown): StoredTrack[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > TRACKS_MAX) return null;
   const out: StoredTrack[] = [];
   for (const item of value) {
     if (typeof item !== "object" || item === null) return null;
-    const { v, t, a } = item as Record<string, unknown>;
+    const { v, t, a, s, e } = item as Record<string, unknown>;
     if (typeof v !== "string" || !VIDEO_ID.test(v)) return null;
     if (typeof t !== "string" || typeof a !== "string") return null;
-    out.push({ v, t: t.slice(0, 200), a: a.slice(0, 120) });
+    const track: StoredTrack = { v, t: t.slice(0, 200), a: a.slice(0, 120) };
+    // A bad cue costs the cue, not the track: someone's playlist should never
+    // fail to save over a typo in a start time.
+    if (cueProblem(s, e) === null) {
+      if (typeof s === "number") track.s = s;
+      if (typeof e === "number") track.e = e;
+    }
+    out.push(track);
   }
   return out;
 }

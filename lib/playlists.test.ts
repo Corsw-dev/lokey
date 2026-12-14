@@ -11,7 +11,12 @@ import {
   parseListId,
   classifyLink,
   parseSpotifyTrack,
+  toTrack,
+  fromTrack,
+  withCue,
+  cueProblem,
   CODE_LENGTH,
+  CUE_MAX,
 } from "./playlists.ts";
 
 test("share codes are the right shape", () => {
@@ -162,4 +167,75 @@ test("parseSpotifyTrack refuses playlists, albums, short links and lookalikes", 
   assert.equal(parseSpotifyTrack(`https://open.spotify.com/track/${id}/extra`), null);
   assert.equal(parseSpotifyTrack("https://open.spotify.com/track/short"), null);
   assert.equal(classifyLink(`https://open.spotify.com/playlist/${id}`), null);
+});
+
+const clip = { v: "dHU8B76kR_s", t: "T", a: "A" };
+const cueOf = (extra: Record<string, unknown>) => parseStoredTracks([{ ...clip, ...extra }]);
+
+test("parseStoredTracks keeps a valid hook cue", () => {
+  assert.deepEqual(cueOf({ s: 72, e: 112 }), [{ ...clip, s: 72, e: 112 }]);
+  assert.deepEqual(cueOf({ s: 0, e: 30 }), [{ ...clip, s: 0, e: 30 }]);
+  assert.deepEqual(cueOf({ s: 1, e: CUE_MAX }), [{ ...clip, s: 1, e: CUE_MAX }]);
+});
+
+test("parseStoredTracks accepts a start with no end, and an end with no start", () => {
+  assert.deepEqual(cueOf({ s: 72 }), [{ ...clip, s: 72 }]);
+  assert.deepEqual(cueOf({ e: 40 }), [{ ...clip, e: 40 }]);
+  // null is JSON's way of saying absent
+  assert.deepEqual(cueOf({ s: null, e: null }), [clip]);
+});
+
+test("parseStoredTracks drops a bad cue but keeps the track", () => {
+  for (const bad of [
+    { s: 112, e: 72 }, // reversed
+    { s: 72, e: 72 }, // empty window
+    { e: 0 }, // ends where it starts
+    { s: -1, e: 30 }, // negative
+    { s: 1.5, e: 30 }, // float
+    { s: 10, e: 30.5 },
+    { s: 10, e: CUE_MAX + 1 }, // huge
+    { s: 1e9 },
+    { s: "72", e: "112" }, // strings are not seconds
+    { s: NaN, e: 30 },
+    { s: 10, e: Infinity },
+  ]) {
+    assert.deepEqual(cueOf(bad), [clip], JSON.stringify(bad));
+  }
+  // a good first track is not harmed by a bad cue on the second
+  const two = parseStoredTracks([
+    { ...clip, s: 5, e: 50 },
+    { ...clip, s: 50, e: 5 },
+  ]);
+  assert.deepEqual(two, [{ ...clip, s: 5, e: 50 }, clip]);
+});
+
+test("a track with no cue stays exactly as it was", () => {
+  assert.deepEqual(cueOf({}), [clip]);
+  assert.ok(!("s" in cueOf({})![0]) && !("e" in cueOf({})![0]));
+});
+
+test("cues survive the stored <-> playable round trip", () => {
+  const stored = { ...clip, s: 72, e: 112 };
+  assert.deepEqual(toTrack(stored), { yt: clip.v, title: "T", artist: "A", start: 72, end: 112 });
+  assert.deepEqual(fromTrack(toTrack(stored)), stored);
+  // no cue, no keys: the curated shape must not grow undefined fields
+  assert.deepEqual(toTrack(clip), { yt: clip.v, title: "T", artist: "A" });
+  assert.deepEqual(fromTrack(toTrack(clip)), clip);
+  assert.deepEqual(toTrack({ ...clip, s: 9 }), { yt: clip.v, title: "T", artist: "A", start: 9 });
+});
+
+test("withCue replaces or clears a cue", () => {
+  const cued = { ...clip, s: 72, e: 112 };
+  assert.deepEqual(withCue(cued, { s: 5 }), { ...clip, s: 5 });
+  assert.deepEqual(withCue(cued, {}), clip);
+  assert.deepEqual(withCue(clip, { s: 1, e: 2 }), { ...clip, s: 1, e: 2 });
+});
+
+test("cueProblem names what is wrong", () => {
+  assert.equal(cueProblem(undefined, undefined), null);
+  assert.equal(cueProblem(0, 1), null);
+  assert.match(cueProblem(-1, 10)!, /Start/);
+  assert.match(cueProblem(1, 1.2)!, /End is not/);
+  assert.match(cueProblem(10, 5)!, /after start/);
+  assert.match(cueProblem(undefined, 0)!, /after start/);
 });
