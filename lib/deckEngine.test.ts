@@ -297,32 +297,59 @@ test("leave point is the hook's end", (ctx) => {
 
 test("leave point is duration - 1.5 with no cue, or with hooks off", (ctx) => {
   const r = setup(ctx);
+  r.players[0].duration = 180.4; // a real, fractional length
   r.steady();
-  r.players[0].time = 178.4;
+  r.players[0].time = 178.8;
   r.tick(TICK_MS);
   assert.equal(r.players[1].named("play").length, 0);
-  r.players[0].time = 178.5;
+  r.players[0].time = 178.9;
   r.tick(TICK_MS);
   assert.equal(r.players[1].named("play").length, 1);
 
   const off = setup(ctx, { tracks: [t(0, { end: 20 }), t(1), t(2)], hook: false });
+  off.players[0].duration = 180.4;
   off.steady();
   off.players[0].time = 19;
   off.tick(TICK_MS);
   assert.equal(off.players[1].named("play").length, 0, "the end is ignored with hooks off");
-  off.players[0].time = 178.5;
+  off.players[0].time = 178.9;
   off.tick(TICK_MS);
   assert.equal(off.players[1].named("play").length, 1);
 });
 
-test("leave point is min(end, duration - 1.5): an end past the video does not wait for it", (ctx) => {
-  const r = setup(ctx, { tracks: [t(0, { end: 199 }), t(1), t(2)] });
+test("a whole-number duration is taken as rounded up: leave one second earlier", (ctx) => {
+  // A real player said 214 for a video that ended at 213.06.
+  const r = setup(ctx);
+  r.players[0].duration = 214;
   r.steady();
-  r.players[0].duration = 200;
-  r.players[0].time = 198.4;
+  r.players[0].time = 211.4;
   r.tick(TICK_MS);
   assert.equal(r.players[1].named("play").length, 0);
-  r.players[0].time = 198.5;
+  r.players[0].time = 211.5; // 214 - 1 - 1.5
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 1);
+});
+
+test("leave point is min(end, duration - 1.5): an end past the video does not wait for it", (ctx) => {
+  const r = setup(ctx, { tracks: [t(0, { end: 199 }), t(1), t(2)] });
+  r.players[0].duration = 199.9; // 199.9 - 1.5 = 198.4, before the hook's 199
+  r.steady();
+  r.players[0].time = 198.3;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 0);
+  r.players[0].time = 198.4;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 1);
+});
+
+test("leave point is the hook's end when that comes first", (ctx) => {
+  const r = setup(ctx, { tracks: [t(0, { end: 100 }), t(1), t(2)] });
+  r.players[0].duration = 200.5;
+  r.steady();
+  r.players[0].time = 99.9;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 0);
+  r.players[0].time = 100;
   r.tick(TICK_MS);
   assert.equal(r.players[1].named("play").length, 1);
 });
@@ -477,6 +504,52 @@ test("next, with the next deck still loading, hands off the moment it parks", (c
   assert.equal(r.players[1].named("play").length, 0);
   r.events[1].onState(1);
   assert.equal(r.players[1].named("play").length, 1);
+});
+
+test("next then prev while the next deck is still loading ends where prev says", (ctx) => {
+  // Seen in a real browser: Next, then Prev 80 ms later, and the preload parking
+  // a moment after still swapped to track 1 and dragged the page back to it.
+  const r = setup(ctx);
+  r.play(); // deck 1 is loading t1
+  r.sync({ index: 1 }); // Next: wait for it
+  r.sync({ index: 0 }); // Prev: back where we were
+  r.events[1].onState(1); // the preload parks now
+  assert.equal(r.players[1].named("play").length, 0, "no handoff nobody asked for");
+  assert.deepEqual(r.log.advance, []);
+  assert.deepEqual(r.engine.statuses(), ["live", "ready"]);
+  assert.equal(r.players[0].named("pause").length, 0);
+});
+
+test("next, then next again to a different track, does not swap to the first one", (ctx) => {
+  const r = setup(ctx);
+  r.play();
+  r.sync({ index: 1 }); // wait for t1
+  r.sync({ index: 2 }); // no: t2 (a jump, so a hard cut on the live deck)
+  assert.deepEqual(r.players[0].loads().at(-1), { videoId: "t2" });
+  r.events[1].onState(1); // t1 parks, which nobody wants any more
+  assert.equal(r.players[1].named("play").length, 0);
+  assert.deepEqual(r.log.advance, []);
+});
+
+test("a wait the engine started itself survives an unrelated sync", (ctx) => {
+  const r = setup(ctx);
+  r.play(); // idle loading t1
+  r.events[0].onState(0); // the live track ran out first
+  r.sync(); // something else changed on the page (an auto cue, a re-render)
+  r.sync({ tracks: [t(0), t(1), t(2)] });
+  r.events[1].onState(1); // parks
+  r.events[1].onState(1); // and plays
+  assert.deepEqual(r.log.advance, [1], "still handed over");
+});
+
+test("the same for a live deck that died", (ctx) => {
+  const r = setup(ctx);
+  r.play();
+  r.events[0].onError(150);
+  r.sync();
+  r.events[1].onState(1);
+  r.events[1].onState(1);
+  assert.deepEqual(r.log.advance, [1]);
 });
 
 test("prev is a hard cut on the live deck, then the next track is preloaded again", (ctx) => {

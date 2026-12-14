@@ -175,9 +175,11 @@ export class DeckEngine {
   private ended = false;
   private liveStarted = false;
   private audibleTicks = 0;
-  /** Past the leave point with the next deck not ready: go the moment it is. */
+  /** The engine is waiting for the next deck (past the leave point, or the live
+   *  one ended or died) and will go the moment it is ready. */
   private holding = false;
-  /** The listener asked for the next track and it is not ready yet. */
+  /** The listener asked for the next track and it is not ready yet. Theirs to
+   *  take back: see `sync`. */
   private swapNow = false;
   /** An advance has gone to the page and its sync has not come back yet. */
   private pendingAdvance = false;
@@ -224,6 +226,14 @@ export class DeckEngine {
     const want = this.targetFor(Math.min(Math.max(state.index, 0), len - 1));
     const cur = this.live.target;
     if (!cur) return this.cut(want, autoplay);
+
+    // "Next, as soon as it is ready" is only still wanted while the page is still
+    // headed for that track. Next then Prev inside a second must end where Prev
+    // says, not swap when the preload parks.
+    const waiting = this.idle?.target;
+    if (this.swapNow && !(waiting && waiting.index === want.index && sameVideo(waiting, want))) {
+      this.swapNow = false;
+    }
 
     // Nothing the listener would notice. This is also how the page's echo of an
     // advance the engine made itself lands: it finds the engine already there.
@@ -320,11 +330,21 @@ export class DeckEngine {
     return null;
   }
 
-  /** Where the live track should be left, in video seconds. */
+  /** Where the live track should be left, in video seconds.
+   *
+   *  `getDuration()` is not always the true length. Seen in a real player: a
+   *  video that ends at 213.06 reported 213.061 and then, once the media was
+   *  loaded, a whole 214, and ENDED fired at 213.1. Leaving at `duration - 1.5`
+   *  on that is 0.6 s before the end, so most of the fade would have been spent
+   *  on a deck that had already stopped. A whole number of seconds is nearly
+   *  always a rounded one (real media is almost never exact), so it is trusted
+   *  one second less. */
   private leavePoint(target: Target, duration: number): number {
     const end = target.end ?? Infinity;
     if (this.mode === "single") return end;
-    return Math.min(end, duration > 0 ? duration - LEAVE_EARLY_S : Infinity);
+    if (!(duration > 0)) return end;
+    const length = Number.isInteger(duration) ? duration - 1 : duration;
+    return Math.min(end, length - LEAVE_EARLY_S);
   }
 
   // ─── Loading ──────────────────────────────────────────────────────────────
@@ -517,7 +537,7 @@ export class DeckEngine {
     if (idle?.target?.index === next) {
       if (idle.status === "ready") return this.handoff(false);
       if (idle.status === "loading") {
-        this.swapNow = true;
+        this.holding = true; // the engine's own wait, not the listener's: a later sync must not cancel it
         return;
       }
     }
@@ -685,7 +705,7 @@ export class DeckEngine {
       this.ended = true; // the old one is silent: no fade
       if (idle.status === "ready") return this.handoff(false);
       if (idle.status === "loading") {
-        this.swapNow = true;
+        this.holding = true;
         return;
       }
     }
