@@ -297,6 +297,16 @@ Finds a song's "most replayed" moment and turns it into a hook window
   auto-cut.
 - **Hand-set cues always win.** Call `fetchAutoCue` only for a track that has no
   `start`/`end` of its own.
+- **Wiring.** `useQueue(tracks, { autoPick: true })`, passed by playlist pages
+  only (the home rotation and Forecast are long sets and never ask). With hooks
+  on it asks about the current track and the next two, once each, never for a
+  track with a hand-set cue, and feeds the player the list with those cues folded
+  in (`lib/autoCues.ts`). `useQueue` returns `cue: {start, end, auto} | null` for
+  the current track.
+- **The 3 s rule.** An answer for an upcoming track is used at once, so the next
+  deck is re-parked at its hook. An answer for the track that is playing is used
+  only if the playhead is still under 3 s (a clean restart at the hook, like a
+  hand edit); later than that it waits until that track comes round again.
 - **Caching is the whole design on Hobby**, because every uncached request is a
   function run and a 1.5 MB fetch. CDN (`Vercel-CDN-Cache-Control`): 30 days
   plus a day of stale-while-revalidate for a hook, 1 day for `none`, 1 hour when
