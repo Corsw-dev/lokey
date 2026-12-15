@@ -973,3 +973,43 @@ test("Play full in single mode: reloads at the playhead with no end", (ctx) => {
   r.sync({ tracks: [t(0, { start: 45, end: undefined }), t(1), t(2)] });
   assert.deepEqual(r.players[0].loads().at(-1), { videoId: "t0", startSeconds: 45 });
 });
+
+test("Play full off in single mode: reloads at the playhead with the hook's end back, never at IN", (ctx) => {
+  const r = setup(ctx, { mode: "single", tracks: [t(0, { start: 10, end: 50 }), t(1), t(2)] });
+  r.play();
+  r.sync({ tracks: [t(0, { start: 15, end: undefined }), t(1), t(2)] }); // on at 15 s
+  r.sync({ tracks: [t(0, { start: 30, end: 50 }), t(1), t(2)] }); // off at 30 s (useQueue's keepEnd request)
+  assert.deepEqual(r.players[0].loads(), [
+    { videoId: "t0", startSeconds: 10, endSeconds: 50 },
+    { videoId: "t0", startSeconds: 15 },
+    { videoId: "t0", startSeconds: 30, endSeconds: 50 },
+  ]);
+  assert.deepEqual(r.log.advance, []);
+});
+
+test("Play full on a paused song in single mode cues the reload, it does not play it", (ctx) => {
+  const r = setup(ctx, { mode: "single", tracks: [t(0, { start: 10, end: 50 }), t(1), t(2)] });
+  r.play();
+  r.engine.pause();
+  const loads = r.players[0].loads().length;
+  // useQueue passes the playing state (false) as `autoplay` for a Play full change.
+  r.engine.sync({ tracks: [t(0, { start: 20, end: undefined }), t(1), t(2)], index: 0, hook: true }, false);
+  assert.equal(r.players[0].loads().length, loads, "no load, which would start playback");
+  assert.deepEqual(r.players[0].named("cue").at(-1), ["cue", { videoId: "t0", startSeconds: 20 }]);
+  assert.equal(r.players[0].named("play").length, 0);
+});
+
+test("a strip seek clamped one second short of the hook's end does not hand over (fade mode)", (ctx) => {
+  const r = setup(ctx, { tracks: [t(0, { start: 10, end: 50 }), t(1), t(2)] });
+  r.players[0].duration = 180.4;
+  r.steady();
+  r.engine.seek(49); // SetScreen's clampSeek(120, {10, 50})
+  r.players[0].time = 49;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 0, "still on the hook");
+  assert.deepEqual(r.log.advance, []);
+  r.engine.seek(120); // what the strip sent before the clamp: the next song at the next tick
+  r.players[0].time = 120;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 1);
+});

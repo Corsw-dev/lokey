@@ -8,7 +8,7 @@ import { setPlayhead } from "./playhead";
 import { useDecks } from "./useDecks";
 import { fetchAutoCue, fetchHeat } from "./autoCue";
 import { AutoCueBook } from "./autoCues";
-import { activeFull, applyPlayFull, startPlayFull } from "./playFull";
+import { activeFull, applyPlayFull, startPlayFull, stopPlayFull } from "./playFull";
 import type { PlayFull } from "./playFull";
 
 /** Queue state, keyboard, Media Session, and dead-track recovery — everything
@@ -55,8 +55,9 @@ export function useQueue(tracks: Track[], { autoPick = false }: { autoPick?: boo
   // know. A track without a cue (all of the curated QUEUE) comes through as is.
   const hook = useHook();
 
-  // Auto-picked hooks. `effective` is the list with those cues folded in, and it
-  // is THAT list the engine and the window maths below get. A hand-set cue is
+  // Auto-picked hooks. `cues` is the list with those cues folded in; the engine
+  // gets it with the Play full change (`effective`), the window maths below get
+  // what the page shows (`shown`). A hand-set cue is
   // never replaced, and a cue that arrives while its track is already playing is
   // held back (see AutoCueBook) so the song in your ears is not yanked.
   const [book] = useState(() => new AutoCueBook(fetchAutoCue, fetchHeat));
@@ -70,19 +71,25 @@ export function useQueue(tracks: Track[], { autoPick = false }: { autoPick?: boo
   const activeF = activeFull(full, index, tracks);
   if (full && !activeF) setFull(null);
 
-  const effective = useMemo(
-    () => applyPlayFull(book.effective(tracks, track.yt, autoOn), index, activeF),
+  // The cues as they are (hand-set, auto-picked), before any Play full change.
+  const cues = useMemo(
+    () => book.effective(tracks, track.yt, autoOn),
     // `found` is what changes when an answer lands: it is not read, it is the trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [book, found, tracks, track.yt, autoOn, index, activeF],
+    [book, found, tracks, track.yt, autoOn],
   );
+  // What the engine gets.
+  const effective = useMemo(() => applyPlayFull(cues, index, activeF), [cues, index, activeF]);
+  // What the page shows. Play full turned back off in single mode moves the start
+  // to the playhead only so the reload does not replay the hook: the hook is still IN..OUT.
+  const shown = activeF?.keepEnd ? cues : effective;
   // The replay heat of the current song, or null (then the strip is decorative).
   const heat = useMemo(
     () => book.heatFor(track.yt),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [book, found, track.yt],
   );
-  const live = effective[index] ?? effective[0];
+  const live = shown[index] ?? shown[0];
   useEffect(() => {
     book.start();
     return () => book.stop();
@@ -105,9 +112,19 @@ export function useQueue(tracks: Track[], { autoPick = false }: { autoPick?: boo
   const { seek: seekVideo } = yt;
   const seek = useCallback((seconds: number) => seekVideo(seconds + offset), [seekVideo, offset]);
   const mode = yt.mode;
+  // A Play full reload (single mode) keeps the play state: a paused song stays
+  // paused. Read once by the sync below, in place of `started`.
+  const keepPlaying = useRef<boolean | null>(null);
   const setPlayFull = useCallback(
-    (on: boolean) => setFull(on ? startPlayFull(tracks, index, mode, now()) : null),
-    [tracks, index, mode, now],
+    (on: boolean) => {
+      keepPlaying.current = playing;
+      if (on) return setFull(startPlayFull(tracks, index, mode, now()));
+      const off = stopPlayFull(cues, index, mode, hook, now());
+      // ponytail: a one-song list has no next, so "next" there falls back to the hook from IN.
+      if (off === "next") skip(1);
+      setFull(off === "next" ? null : off);
+    },
+    [tracks, cues, index, mode, hook, now, playing, skip],
   );
   // For the UI: the window that is playing, and whether a person or auto-pick set it.
   const cue = activeCue(live, hook, yt.duration, !hasCue(track));
@@ -126,7 +143,8 @@ export function useQueue(tracks: Track[], { autoPick = false }: { autoPick?: boo
   // Tell the engine what is wanted. It works out for itself whether that is
   // nothing (it is already there), a crossfade (the next track), or a hard cut.
   useEffect(() => {
-    sync({ tracks: effective, index, hook }, started.current);
+    sync({ tracks: effective, index, hook }, keepPlaying.current ?? started.current);
+    keepPlaying.current = null;
   }, [sync, ready, effective, index, hook]);
 
   // Tells the hook editor which video this is and how to read its playhead.
@@ -250,14 +268,17 @@ export function useQueue(tracks: Track[], { autoPick = false }: { autoPick?: boo
      *  person set it. Seconds in the video's own time. */
     cue,
     /** The list the engine is playing: hand-set cues, auto-picked cues folded in,
-     *  and the Play full change. For the setlist's IN times. */
-    effective,
+     *  and the Play full change (except the start moved by Play full off in
+     *  single mode: the hook still shows its own IN). For the setlist's IN times. */
+    effective: shown,
     /** The replay heat of the current track (up to 100 numbers 0..1), or null. */
     heat,
     /** Play full is on for the current track: it plays to its natural end. */
-    playFull: activeF !== null,
+    playFull: activeF !== null && !activeF.keepEnd,
     /** Turn Play full on for the current track (true) or off (false). It resets
-     *  by itself when the track changes. Nothing is stored. */
+     *  by itself when the track changes. Nothing is stored, and it never starts
+     *  or stops playback. Off in single mode past the hook's end goes to the next
+     *  song; before it, the song resumes where it is with the end back. */
     setPlayFull,
     /** The live video in its own, absolute seconds. `elapsed` and `duration` above
      *  are hook-relative (they span only the hook while one plays); the strip

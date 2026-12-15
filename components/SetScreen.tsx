@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import type { Track } from "@/lib/queue";
 import { useQueue } from "@/lib/useQueue";
 import { clampSeek } from "@/lib/heat";
+import { offersPlayFull } from "@/lib/playFull";
 import { displayArtist, displayTitle } from "@/lib/player";
 import { hookMinutes, inTag, songCount } from "@/lib/setlist";
 import { BarStrip } from "./BarStrip";
@@ -96,7 +97,7 @@ export function SetScreen({ name, tracks, links = [], editor }: Props) {
             <Pill
               variant="accent"
               aria-pressed={playFull}
-              disabled={!cue && !playFull}
+              disabled={!playFull && !offersPlayFull(effective[index], cue !== null)}
               onClick={() => setPlayFull(!playFull)}
               title="Let this song play to its end"
             >
