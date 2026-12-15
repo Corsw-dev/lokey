@@ -950,3 +950,26 @@ test("destroy stops every timer and destroys both players", (ctx) => {
   assert.equal(r.players[0].calls.length + r.players[1].calls.length, n);
   assert.ok(r.players[0].destroyed && r.players[1].destroyed);
 });
+
+// ─── Play full (the page drops the end of the live track's cue) ─────────────
+
+test("Play full in fade mode: the live deck is not reloaded, the old end stops cutting, it leaves at the natural end", (ctx) => {
+  const r = setup(ctx, { tracks: [t(0, { start: 10, end: 50 }), t(1), t(2)] });
+  r.players[0].duration = 180.4;
+  r.steady();
+  const loads = r.players[0].named("load").length;
+  r.sync({ tracks: [t(0, { start: 10, end: undefined }), t(1), t(2)] });
+  assert.equal(r.players[0].named("load").length, loads, "no reload: the song in your ears plays on");
+  r.players[0].time = 50;
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 0, "the old end no longer cuts");
+  r.players[0].time = 178.9; // duration - 1.5
+  r.tick(TICK_MS);
+  assert.equal(r.players[1].named("play").length, 1, "it leaves at the natural end");
+});
+
+test("Play full in single mode: reloads at the playhead with no end", (ctx) => {
+  const r = setup(ctx, { mode: "single", tracks: [t(0, { start: 10, end: 50 }), t(1), t(2)] });
+  r.sync({ tracks: [t(0, { start: 45, end: undefined }), t(1), t(2)] });
+  assert.deepEqual(r.players[0].loads().at(-1), { videoId: "t0", startSeconds: 45 });
+});

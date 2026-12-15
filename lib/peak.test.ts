@@ -7,9 +7,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  analyseHtml,
   extractInitialData,
   heatmapOf,
+  heatOf,
   hookFromHtml,
+  peakBody,
   pickHook,
   type Bucket,
 } from "./peak.ts";
@@ -328,4 +331,67 @@ test("hookFromHtml: no heatmap, live, long or broken pages give null", () => {
   assert.equal(hookFromHtml(`var ytInitialData = ${JSON.stringify(macroData(SONG))};`), null); // no player
   assert.equal(hookFromHtml("var ytInitialData = {broken"), null);
   assert.equal(hookFromHtml(""), null);
+});
+
+// ── heat (the strip's bars) ────────────────────────────────────────────────
+
+test("heatOf: the scores in order, 2 decimals, clamped to 0..1, at most 100", () => {
+  const got = heatOf(buckets(100, 2, (i) => (i === 0 ? 1.4 : i === 1 ? -0.2 : 0.123456)));
+  assert.equal(got.length, 100);
+  assert.equal(got[0], 1);
+  assert.equal(got[1], 0);
+  assert.equal(got[2], 0.12);
+  assert.equal(heatOf(buckets(130, 1, () => 0.5)).length, 100);
+});
+
+test("heatOf is empty when there are too few buckets to be a heatmap", () => {
+  assert.deepEqual(heatOf([]), []);
+  assert.deepEqual(heatOf(buckets(19, 10, () => 0.5)), []);
+  assert.equal(heatOf(buckets(20, 10, () => 0.5)).length, 20);
+});
+
+test("analyseHtml: a song gives its hook and its heat, from either embedding", () => {
+  for (const html of [classicPage(macroData(SONG), player("200")), tagPage(macroData(SONG), player("200")), classicPage(seekerData(SONG), player("200"))]) {
+    const r = analyseHtml(html);
+    assert.deepEqual(r.hook, { start: 78, end: 125 });
+    assert.equal(r.heat.length, 100);
+    assert.equal(r.heat[0], 1);
+    assert.equal(r.heat[50], 0.9);
+    assert.equal(r.heat[10], 0.2);
+  }
+});
+
+test("analyseHtml: a curve with no hook still has heat (the shape is worth drawing)", () => {
+  const r = analyseHtml(classicPage(macroData(buckets(100, 2, (i) => (i === 0 ? 1 : decay(i)))), player("200")));
+  assert.equal(r.hook, null);
+  assert.equal(r.heat.length, 100);
+});
+
+test("analyseHtml: sets over 15 minutes, live pages and pages with no heatmap have no heat", () => {
+  assert.deepEqual(analyseHtml(classicPage(macroData(SONG), player("20000"))), { hook: null, heat: [] });
+  assert.deepEqual(analyseHtml(classicPage(macroData(SONG), player("901"))), { hook: null, heat: [] });
+  assert.equal(analyseHtml(classicPage(macroData(SONG), player("900"))).heat.length, 100);
+  assert.deepEqual(analyseHtml(classicPage(macroData(SONG), player("200", { isLive: true }))), { hook: null, heat: [] });
+  assert.deepEqual(analyseHtml(classicPage({ frameworkUpdates: {} }, player("200"))), { hook: null, heat: [] });
+  assert.deepEqual(analyseHtml(""), { hook: null, heat: [] });
+  assert.deepEqual(analyseHtml(classicPage(macroData(SONG), player("nope"))), { hook: null, heat: [] });
+});
+
+test("peakBody: start, end and heat next to each other; the old keys are unchanged", () => {
+  const { body, kind } = peakBody(classicPage(macroData(SONG), player("200")));
+  assert.equal(kind, "hit");
+  assert.deepEqual(Object.keys(body), ["start", "end", "heat"]);
+  assert.equal((body as { start: number }).start, 78);
+  assert.equal((body as { end: number }).end, 125);
+});
+
+test("peakBody: no hook is {none: true}, with the heat when there is some, and bare when there is not", () => {
+  const decayPage = classicPage(macroData(buckets(100, 2, (i) => (i === 0 ? 1 : decay(i)))), player("200"));
+  const withHeat = peakBody(decayPage);
+  assert.equal(withHeat.kind, "none");
+  assert.deepEqual(Object.keys(withHeat.body), ["none", "heat"]);
+  assert.equal((withHeat.body as { none: boolean }).none, true);
+
+  assert.deepEqual(peakBody(classicPage({ frameworkUpdates: {} }, player("200"))), { body: { none: true }, kind: "none" });
+  assert.deepEqual(peakBody(""), { body: { none: true }, kind: "none" });
 });

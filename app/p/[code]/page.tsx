@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Room } from "@/components/Room";
+import { SetScreen } from "@/components/SetScreen";
 import { PlaylistEditor } from "@/components/PlaylistEditor";
 import { getPlaylist, markRefreshed } from "@/lib/store";
 import { refreshTracks } from "@/lib/resolveTrack";
@@ -36,11 +36,10 @@ export default async function PlaylistPage({
   }
 
   return (
-    <Room
-      title={playlist.title}
-      note={code}
+    <SetScreen
+      name={playlist.title}
       tracks={tracks.map(toTrack)}
-      back={{ href: "/playlists", label: "Playlists" }}
+      links={[{ href: "/playlists", label: "Playlists" }]}
       editor={
         playlist.curated ? null : (
           <PlaylistEditor

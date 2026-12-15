@@ -16,7 +16,12 @@ import type { AutoCue } from "./autoCue";
  *    your ears is left alone.
  *  - Nothing is asked unless `enabled` (the page opted in and hooks are on).
  *
- *  Answers are keyed by video id, so they stay good when the list changes. */
+ *  Answers are keyed by video id, so they stay good when the list changes.
+ *
+ *  The same book also keeps each song's replay heat (the strip's bars), which
+ *  comes from the same request but follows different rules: it is asked for
+ *  whenever the page opted in (hooks on or off), and for hand-set songs too,
+ *  because a hand-set cue wins the window but the bars still draw. */
 
 export const LATE_AFTER_S = 3;
 /** The current track and the next two. */
@@ -26,8 +31,11 @@ const handSet = (t: Track) => t.start !== undefined || t.end !== undefined;
 
 export class AutoCueBook {
   private ask: (videoId: string) => Promise<AutoCue | null>;
+  private askHeat: ((videoId: string) => Promise<number[] | null>) | null;
   private autos = new Map<string, AutoCue>();
   private asked = new Set<string>();
+  private heats = new Map<string, number[]>();
+  private askedHeat = new Set<string>();
   /** The track whose answer came too late to use while it plays. */
   private lateFor: string | null = null;
   private current = "";
@@ -36,8 +44,12 @@ export class AutoCueBook {
   private version = 0;
   private listeners = new Set<() => void>();
 
-  constructor(ask: (videoId: string) => Promise<AutoCue | null>) {
+  constructor(
+    ask: (videoId: string) => Promise<AutoCue | null>,
+    askHeat?: (videoId: string) => Promise<number[] | null>,
+  ) {
     this.ask = ask;
+    this.askHeat = askHeat ?? null;
   }
 
   /** For useSyncExternalStore: the number changes whenever an answer lands. */
@@ -79,6 +91,35 @@ export class AutoCueBook {
         () => {}, // fetchAutoCue never rejects; a fake might
       );
     }
+  }
+
+  /** Ask for the replay heat of the current track and the next two, once each.
+   *  Safe to call on every render. Hand-set songs are asked about too. */
+  prefetchHeat(tracks: Track[], index: number, enabled: boolean) {
+    const len = tracks.length;
+    if (len === 0 || !enabled || !this.askHeat) return;
+    const at = Math.min(Math.max(index, 0), len - 1);
+    for (let n = 0; n < Math.min(LOOKAHEAD, len); n++) {
+      const id = tracks[(at + n) % len].yt;
+      if (this.heats.has(id) || this.askedHeat.has(id)) continue;
+      this.askedHeat.add(id);
+      this.askHeat(id).then(
+        (heat) => this.heatArrived(id, heat),
+        () => {}, // fetchHeat never rejects; a fake might
+      );
+    }
+  }
+
+  /** The heat of one song, or null when there is none (yet). */
+  heatFor(id: string): number[] | null {
+    return this.heats.get(id) ?? null;
+  }
+
+  private heatArrived(id: string, heat: number[] | null) {
+    if (!heat || !this.alive) return;
+    this.heats.set(id, heat);
+    this.version++;
+    for (const listener of this.listeners) listener();
   }
 
   private arrived(id: string, cue: AutoCue | null) {

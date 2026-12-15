@@ -1,7 +1,7 @@
 // node --test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { asCue, decodeEntry, encodeEntry, fetchAutoCue } from "./autoCue.ts";
+import { asCue, asHeat, decodeEntry, encodeEntry, fetchAutoCue, fetchHeat, fetchPeak } from "./autoCue.ts";
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
@@ -96,4 +96,82 @@ test("fetchAutoCue: dedupes, runs 2 at a time, remembers answers, never throws",
     delete g.window;
     g.fetch = realFetch;
   }
+});
+
+// ── heat (the strip's bars) ─────────────────────────────────────────────────
+
+const HEAT = [1, 0.4, 0.3, 0.55, 0.9, 0.6, 0.2];
+
+test("asHeat accepts 1 to 100 numbers in 0..1 and nothing else", () => {
+  assert.deepEqual(asHeat(HEAT), HEAT);
+  assert.deepEqual(asHeat(Array(100).fill(0.5)), Array(100).fill(0.5));
+  for (const bad of [null, undefined, "x", {}, [], Array(101).fill(0.5), [0.5, 1.2], [0.5, -0.1], [0.5, "1"], [0.5, NaN], [0.5, null]]) {
+    assert.equal(asHeat(bad), null, JSON.stringify(bad));
+  }
+});
+
+test("the heat is stored with the cue, same expiry: 7 days with a hook, 1 day with none", () => {
+  const hit = encodeEntry({ start: 40, end: 87 }, NOW, HEAT);
+  assert.deepEqual(decodeEntry(hit, NOW + 7 * DAY - 1), { cue: { start: 40, end: 87 }, heat: HEAT });
+  assert.equal(decodeEntry(hit, NOW + 7 * DAY), null);
+  const none = encodeEntry(null, NOW, HEAT);
+  assert.deepEqual(decodeEntry(none, NOW + DAY - 1), { cue: null, heat: HEAT });
+  assert.equal(decodeEntry(none, NOW + DAY), null);
+});
+
+test("an entry written before heat existed is still good, and is written byte for byte the same", () => {
+  const old = '{"at":1800000000000,"cue":{"start":40,"end":87}}';
+  assert.deepEqual(decodeEntry(old, NOW), { cue: { start: 40, end: 87 } });
+  assert.equal(encodeEntry({ start: 40, end: 87 }, NOW), old);
+  assert.equal(encodeEntry({ start: 40, end: 87 }, NOW, null), old);
+});
+
+test("a garbled heat costs the heat, not the entry", () => {
+  const raw = '{"at":1800000000000,"cue":{"start":40,"end":87},"heat":[5,"x"]}';
+  assert.deepEqual(decodeEntry(raw, NOW), { cue: { start: 40, end: 87 } });
+});
+
+test("fetchPeak and fetchHeat: one request gives the hook and the heat, and both are remembered", async () => {
+  const g = globalThis as unknown as { window?: unknown; fetch: unknown };
+  const realFetch = g.fetch;
+  const mem = new Map<string, string>();
+  g.window = {
+    localStorage: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) },
+  };
+  const calls: string[] = [];
+  g.fetch = async (url: string) => {
+    calls.push(url);
+    if (url.endsWith("=hhhhhhhhhhh")) return { ok: true, json: async () => ({ start: 40, end: 87, heat: HEAT }) };
+    if (url.endsWith("=iiiiiiiiiii")) return { ok: true, json: async () => ({ none: true, heat: HEAT }) };
+    if (url.endsWith("=jjjjjjjjjjj")) return { ok: true, json: async () => ({ none: true }) };
+    if (url.endsWith("=kkkkkkkkkkk")) return { ok: true, json: async () => ({ start: 40, end: 87, heat: [9, 9] }) };
+    return { ok: false, json: async () => ({}) };
+  };
+  try {
+    const [a, b, c, d] = await Promise.all([
+      fetchPeak("hhhhhhhhhhh"),
+      fetchPeak("iiiiiiiiiii"),
+      fetchPeak("jjjjjjjjjjj"),
+      fetchPeak("kkkkkkkkkkk"),
+    ]);
+    assert.deepEqual(a, { cue: { start: 40, end: 87 }, heat: HEAT });
+    assert.deepEqual(b, { cue: null, heat: HEAT }, "no hook, but the shape is kept");
+    assert.deepEqual(c, { cue: null, heat: null });
+    assert.deepEqual(d, { cue: { start: 40, end: 87 }, heat: null }, "bad heat is dropped, the hook is kept");
+
+    calls.length = 0;
+    assert.deepEqual(await fetchHeat("hhhhhhhhhhh"), HEAT);
+    assert.deepEqual(await fetchAutoCue("hhhhhhhhhhh"), { start: 40, end: 87 });
+    assert.deepEqual(await fetchHeat("iiiiiiiiiii"), HEAT);
+    assert.equal(await fetchAutoCue("iiiiiiiiiii"), null);
+    assert.equal(calls.length, 0, "answered from localStorage");
+  } finally {
+    delete g.window;
+    g.fetch = realFetch;
+  }
+});
+
+test("fetchHeat gives null without a browser or for a bad id", async () => {
+  assert.equal(await fetchHeat("dQw4w9WgXcQ"), null);
+  assert.equal(await fetchHeat("short"), null);
 });
