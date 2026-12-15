@@ -424,6 +424,18 @@ body {
    Each stream adds CSS only between its own markers, so parallel branches never
    touch the same lines of this file. */
 /* STREAM2:START */
+/* The faded cover behind the set's title: masked into the top-left corner. */
+.cover-wash {
+  -webkit-mask-image: radial-gradient(85% 90% at 0% 0%, black 0%, transparent 100%);
+  mask-image: radial-gradient(85% 90% at 0% 0%, black 0%, transparent 100%);
+}
+.cover-wash img {
+  animation: wash-in 0.8s var(--ease-out) both;
+}
+@keyframes wash-in {
+  from { opacity: 0; }
+  to { opacity: 0.2; }
+}
 /* STREAM2:END */
 
 /* STREAM3:START */
