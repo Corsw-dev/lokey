@@ -14,8 +14,10 @@ import type { PlayFull } from "./playFull";
 /** Queue state, keyboard, Media Session, and dead-track recovery — everything
  *  every page shares. The markup is where the pages actually differ.
  *
- *  `autoPick` is opt-in: only playlist pages pass it. The main rotation and the
- *  forecast rooms are long sets and mixes, which are never auto-cut. With it on
+ *  `autoPick` is opt-in. The set screen (`SetScreen`) always passes it, for the
+ *  built-in room as for every playlist, so their singles get hooks; sets over 15
+ *  minutes are never auto-cut, so the long sessions play whole. Forecast does
+ *  not pass it. With it on
  *  (and hooks on), tracks that have no hand-set cue get one from `lib/autoCue.ts`:
  *  see `AutoCueBook` for what is asked and when an answer may be used. The same
  *  `autoPick` also fetches each song's replay `heat` (the set screen's bars), hooks

@@ -119,7 +119,9 @@ moves on.
 A playlist track can carry a **hook**: a start and an optional end second. With
 hooks on (the default, remembered in `localStorage` as `lokey:hooks`) that track
 plays only from `start` to `end`, then the queue moves on. Hooks off plays whole
-songs. The curated rooms and the main rotation carry no cues and are untouched.
+songs. The built-in room carries no hand-set cues, but the set screen always
+asks for auto-picked ones (`autoPick: true`, see "Wiring" below), so its singles
+get hooks too; sets over 15 minutes are never cut. Forecast is untouched.
 
 - **Shape.** `Track` has `start?`/`end?`; stored playlists have `s?`/`e?` inside
   the existing `tracks` jsonb, so there is no migration. `parseStoredTracks`
