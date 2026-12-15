@@ -9,7 +9,8 @@
 // multi-megabyte background videos would fill a user's storage quota to
 // deliver a page that still has no sound.
 
-const CACHE = "lokey-v1";
+// v2: the NAUX-style UI. A new name makes the old shell cache of the previous design go.
+const CACHE = "lokey-v2";
 const SHELL = ["/", "/forecast"];
 
 self.addEventListener("install", (event) => {
