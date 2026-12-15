@@ -383,3 +383,100 @@ test("engine: a null answer leaves everything exactly as it was", async (ctx) =>
   assert.equal(w.players[0].calls.length, a);
   assert.equal(w.players[1].calls.length, b2);
 });
+
+// ─── The heat (the strip's bars) ────────────────────────────────────────────
+
+const HEAT = [1, 0.4, 0.9, 0.2];
+
+/** A heat source whose answers the test hands out one at a time. */
+function fakeHeat() {
+  const asked: string[] = [];
+  const waiting = new Map<string, (h: number[] | null) => void>();
+  return {
+    asked,
+    askHeat: (id: string) => {
+      asked.push(id);
+      return new Promise<number[] | null>((resolve) => waiting.set(id, resolve));
+    },
+    answer(id: string, heat: number[] | null) {
+      waiting.get(id)?.(heat);
+    },
+  };
+}
+
+function heatBook() {
+  const f = fakeAsk();
+  const h = fakeHeat();
+  const b = new AutoCueBook(f.ask, h.askHeat);
+  return { b, f, h };
+}
+
+test("heat: the current track and the next two are asked about, once each", () => {
+  const { b, h } = heatBook();
+  b.prefetchHeat(FOUR, 0, true);
+  assert.deepEqual(h.asked, ["t0", "t1", "t2"]);
+  b.prefetchHeat(FOUR, 0, true);
+  assert.deepEqual(h.asked, ["t0", "t1", "t2"], "every render calls this");
+  b.prefetchHeat(FOUR, 1, true);
+  assert.deepEqual(h.asked, ["t0", "t1", "t2", "t3"]);
+});
+
+test("heat: a hand-set cue wins the window but its song is still asked about, for the bars", () => {
+  const { b, h } = heatBook();
+  b.prefetchHeat([tr(0, { start: 10, end: 50 }), tr(1), tr(2), tr(3)], 0, true);
+  assert.deepEqual(h.asked, ["t0", "t1", "t2"]);
+});
+
+test("heat: nothing is asked when it is off, or when there is no heat source, or no tracks", () => {
+  const { b, h } = heatBook();
+  b.prefetchHeat(FOUR, 0, false);
+  b.prefetchHeat([], 0, true);
+  assert.deepEqual(h.asked, []);
+  const plain = new AutoCueBook(fakeAsk().ask);
+  plain.prefetchHeat(FOUR, 0, true); // the old constructor: no heat, no throw
+  assert.equal(plain.heatFor("t0"), null);
+});
+
+test("heat: an answer is kept by video id, and tells the page it landed", async () => {
+  const { b, h } = heatBook();
+  let told = 0;
+  b.subscribe(() => told++);
+  const before = b.snapshot();
+  b.prefetchHeat(FOUR, 0, true);
+  assert.equal(b.heatFor("t0"), null);
+  h.answer("t0", HEAT);
+  await settle();
+  assert.deepEqual(b.heatFor("t0"), HEAT);
+  assert.equal(b.heatFor("t1"), null);
+  assert.equal(told, 1);
+  assert.equal(b.snapshot(), before + 1);
+});
+
+test("heat: a null answer, a failed ask and an answer after stop() leave nothing behind", async () => {
+  const { b, h } = heatBook();
+  b.prefetchHeat(FOUR, 0, true);
+  h.answer("t0", null);
+  await settle();
+  assert.equal(b.heatFor("t0"), null);
+  b.stop();
+  h.answer("t1", HEAT);
+  await settle();
+  assert.equal(b.heatFor("t1"), null, "dropped: the page is gone");
+
+  const bad = new AutoCueBook(fakeAsk().ask, () => Promise.reject(new Error("offline")));
+  bad.prefetchHeat(FOUR, 0, true);
+  await settle(); // must not throw an unhandled rejection
+  assert.equal(bad.heatFor("t0"), null);
+});
+
+test("heat does not disturb the hooks: asks and answers are separate", async () => {
+  const { b, f, h } = heatBook();
+  b.prefetch(FOUR, 0, true, () => 0);
+  b.prefetchHeat(FOUR, 0, true);
+  assert.deepEqual(f.asked, ["t0", "t1", "t2"]);
+  assert.deepEqual(h.asked, ["t0", "t1", "t2"]);
+  f.answer("t0", PICK);
+  h.answer("t0", HEAT);
+  await settle();
+  assert.deepEqual([b.effective(FOUR, "t0", true)[0].start, b.heatFor("t0")], [37, HEAT]);
+});

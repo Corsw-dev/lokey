@@ -260,15 +260,55 @@ export function pickHook(buckets: Bucket[], durationSec: number): Hook | null {
   return hook.start < hook.end && hook.end - hook.start >= MIN_HOOK_SEC ? hook : null;
 }
 
+// ── the heat (the set screen's bars) ───────────────────────────────────────
+
+/** At most this many numbers go to the client. YouTube always sends 100. */
+export const MAX_HEAT = 100;
+
+/** The heatmap as the strip wants it: every bucket's score in order, clamped
+ *  to 0..1 and rounded to 2 decimals, at most 100 of them. [] when there are
+ *  too few buckets to be a heatmap. Bucket 0 is left as it is (inflated): the
+ *  strip ignores the start when it scales. */
+export function heatOf(buckets: Bucket[]): number[] {
+  if (buckets.length < MIN_BUCKETS) return [];
+  return buckets.slice(0, MAX_HEAT).map((b) => Math.round(Math.min(1, Math.max(0, b.score)) * 100) / 100);
+}
+
+export type PeakResult = { hook: Hook | null; heat: number[] };
+
+/** Everything /api/peak takes from one watch page, parsing it once. `hook` is
+ *  null whenever there is no safe hook (no heatmap, live, a set, unparseable,
+ *  too short). `heat` is [] for live pages, pages with no heatmap, and songs over
+ *  15 minutes: a set's bars would say nothing, so the strip draws its
+ *  decorative pattern there. A curve with no hook still has heat. */
+export function analyseHtml(html: string): PeakResult {
+  const { data, player } = extractInitialData(html);
+  const details = get(player, "videoDetails");
+  if (!details) return { hook: null, heat: [] };
+  // Live and ex-live content report nonsense durations and no stable heatmap.
+  for (const flag of ["isLive", "isLiveContent", "isLowLatencyLiveStream", "isUpcoming"]) {
+    if (get(details, flag) === true) return { hook: null, heat: [] };
+  }
+  const duration = num(get(details, "lengthSeconds"));
+  const buckets = heatmapOf(data);
+  const song = Number.isFinite(duration) && duration > 0 && duration <= MAX_SONG_SEC;
+  return { hook: pickHook(buckets, duration), heat: song ? heatOf(buckets) : [] };
+}
+
 /** The whole job for one watch page: null whenever there is no safe hook
  *  (no heatmap, live, a set, unparseable, too short). */
 export function hookFromHtml(html: string): Hook | null {
-  const { data, player } = extractInitialData(html);
-  const details = get(player, "videoDetails");
-  if (!details) return null;
-  // Live and ex-live content report nonsense durations and no stable heatmap.
-  for (const flag of ["isLive", "isLiveContent", "isLowLatencyLiveStream", "isUpcoming"]) {
-    if (get(details, flag) === true) return null;
-  }
-  return pickHook(heatmapOf(data), num(get(details, "lengthSeconds")));
+  return analyseHtml(html).hook;
+}
+
+/** What /api/peak answers: the hook (or `none`) and, when there is one, the heat
+ *  beside it. `kind` is how long the answer keeps (see the route). */
+export type PeakBody = { start: number; end: number; heat?: number[] } | { none: true; heat?: number[] };
+
+export function peakBody(html: string): { body: PeakBody; kind: "hit" | "none" } {
+  const { hook, heat } = analyseHtml(html);
+  const extra = heat.length > 0 ? { heat } : {};
+  return hook
+    ? { body: { start: hook.start, end: hook.end, ...extra }, kind: "hit" }
+    : { body: { none: true, ...extra }, kind: "none" };
 }

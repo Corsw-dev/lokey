@@ -1,20 +1,28 @@
-/** Client side of auto-pick: ask /api/peak for a song's hook, remember the
- *  answer, never make the player wait on it.
+/** Client side of auto-pick: ask /api/peak for a song's hook and its replay
+ *  heat, remember the answer, never make the player wait on it.
  *
  *  `fetchAutoCue` resolves null for every failure and for "no hook", so a caller
  *  only ever branches on cue-or-null. Hand-set cues are the caller's to prefer:
- *  call this only for a track that has none.
+ *  call this only for a track that has none. `fetchHeat` is the same request
+ *  seen from the strip: the bars, or null.
  *
  *  The cache is localStorage under `lokey:peak:<id>`: 7 days for a hook, 1 day
- *  for "none". Failures (offline, 5xx, bad body) are not cached, so a blip
- *  doesn't cost the song its hook for a day. */
+ *  for "none"; the heat is stored in the same entry and lives as long as it.
+ *  Failures (offline, 5xx, bad body) are not cached, so a blip doesn't cost the
+ *  song its hook for a day. */
 
 export type AutoCue = { start: number; end: number };
+
+/** What one song's answer holds: the hook (null for "none") and the replay
+ *  `heat` the set screen draws as bars (null when the song has none). */
+export type Peak = { cue: AutoCue | null; heat: number[] | null };
 
 const HIT_MS = 7 * 86_400_000;
 const NONE_MS = 86_400_000;
 const MAX_PARALLEL = 2;
 const TIMEOUT_MS = 6000;
+const MAX_HEAT = 100;
+const NO_PEAK: Peak = { cue: null, heat: null };
 
 // Same pattern as VIDEO_ID in playlists.ts, repeated so this file has no
 // imports and `node --test` can load it as it is.
@@ -34,23 +42,35 @@ export function asCue(x: unknown): AutoCue | null {
     : null;
 }
 
-export function encodeEntry(cue: AutoCue | null, now: number): string {
-  return JSON.stringify({ at: now, cue });
+/** A usable heat: 1 to 100 finite numbers in 0..1, or null. */
+export function asHeat(x: unknown): number[] | null {
+  if (!Array.isArray(x) || x.length === 0 || x.length > MAX_HEAT) return null;
+  return x.every((v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1) ? (x as number[]) : null;
 }
 
-/** `{cue}` for a fresh entry (cue null = remembered "none"); null for a miss:
- *  absent, corrupt, expired, or stamped in the future (clock changed). */
-export function decodeEntry(raw: string | null, now: number): { cue: AutoCue | null } | null {
+/** The heat is stored with the cue, under the same key and the same expiry. With
+ *  no heat the entry is byte for byte what it was before heat existed. */
+export function encodeEntry(cue: AutoCue | null, now: number, heat?: number[] | null): string {
+  return JSON.stringify(heat ? { at: now, cue, heat } : { at: now, cue });
+}
+
+/** `{cue}` for a fresh entry (cue null = remembered "none"), with `heat` when
+ *  the entry carries it; null for a miss: absent, corrupt, expired, or stamped
+ *  in the future (clock changed). An entry written before heat existed has no
+ *  heat and is still good. A garbled heat costs the heat, not the entry. */
+export function decodeEntry(raw: string | null, now: number): { cue: AutoCue | null; heat?: number[] } | null {
   if (!raw) return null;
   try {
     const entry: unknown = JSON.parse(raw);
     if (entry === null || typeof entry !== "object") return null;
-    const { at, cue } = entry as Record<string, unknown>;
+    const { at, cue, heat } = entry as Record<string, unknown>;
     if (typeof at !== "number") return null;
     const parsed = cue === null ? null : asCue(cue);
     if (cue !== null && !parsed) return null;
     const age = now - at;
-    return age >= 0 && age < (parsed ? HIT_MS : NONE_MS) ? { cue: parsed } : null;
+    if (!(age >= 0 && age < (parsed ? HIT_MS : NONE_MS))) return null;
+    const h = asHeat(heat);
+    return h ? { cue: parsed, heat: h } : { cue: parsed };
   } catch {
     return null;
   }
@@ -66,7 +86,7 @@ function storage(): Storage | null {
   }
 }
 
-function remembered(id: string): { cue: AutoCue | null } | null {
+function remembered(id: string): { cue: AutoCue | null; heat?: number[] } | null {
   try {
     return decodeEntry(storage()?.getItem(key(id)) ?? null, Date.now());
   } catch {
@@ -74,9 +94,9 @@ function remembered(id: string): { cue: AutoCue | null } | null {
   }
 }
 
-function remember(id: string, cue: AutoCue | null) {
+function remember(id: string, cue: AutoCue | null, heat: number[] | null) {
   try {
-    storage()?.setItem(key(id), encodeEntry(cue, Date.now()));
+    storage()?.setItem(key(id), encodeEntry(cue, Date.now(), heat));
   } catch {
     // quota or private mode: the answer just isn't kept
   }
@@ -101,40 +121,56 @@ async function limited<T>(job: () => Promise<T>): Promise<T> {
   }
 }
 
-async function load(id: string): Promise<AutoCue | null> {
+async function load(id: string): Promise<Peak> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(`/api/peak?v=${id}`, { signal: abort.signal });
-    if (!res.ok) return null;
+    if (!res.ok) return NO_PEAK;
     const body: unknown = await res.json();
     const cue = asCue(body);
+    const heat = asHeat((body as { heat?: unknown } | null)?.heat);
     if (cue) {
-      remember(id, cue);
-      return cue;
+      remember(id, cue, heat);
+      return { cue, heat };
     }
-    if ((body as { none?: unknown } | null)?.none === true) remember(id, null);
-    return null;
+    if ((body as { none?: unknown } | null)?.none === true) {
+      remember(id, null, heat);
+      return { cue: null, heat };
+    }
+    return NO_PEAK;
   } catch {
-    return null;
+    return NO_PEAK;
   } finally {
     clearTimeout(timer);
   }
 }
 
-const inflight = new Map<string, Promise<AutoCue | null>>();
+const inflight = new Map<string, Promise<Peak>>();
 
-export function fetchAutoCue(videoId: string): Promise<AutoCue | null> {
-  if (typeof window === "undefined" || !ID.test(videoId)) return Promise.resolve(null);
+/** One song's hook and heat, from one request (or from localStorage). Never
+ *  rejects; every failure is `{cue: null, heat: null}`. */
+export function fetchPeak(videoId: string): Promise<Peak> {
+  if (typeof window === "undefined" || !ID.test(videoId)) return Promise.resolve(NO_PEAK);
   const known = remembered(videoId);
-  if (known) return Promise.resolve(known.cue);
+  if (known) return Promise.resolve({ cue: known.cue, heat: known.heat ?? null });
 
   let pending = inflight.get(videoId);
   if (!pending) {
     pending = limited(() => load(videoId))
-      .catch(() => null)
+      .catch(() => NO_PEAK)
       .finally(() => inflight.delete(videoId));
     inflight.set(videoId, pending);
   }
   return pending;
+}
+
+/** The hook alone (what auto-pick wants). Shares its request with `fetchHeat`. */
+export function fetchAutoCue(videoId: string): Promise<AutoCue | null> {
+  return fetchPeak(videoId).then((p) => p.cue);
+}
+
+/** The heat alone (what the strip wants). Shares its request with `fetchAutoCue`. */
+export function fetchHeat(videoId: string): Promise<number[] | null> {
+  return fetchPeak(videoId).then((p) => p.heat);
 }
