@@ -427,6 +427,16 @@ body {
 /* STREAM2:END */
 
 /* STREAM3:START */
+/* The faded cover at the top of the preview panel, fading out downwards. */
+.preview-wash {
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
+  mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
+}
+/* A room card with a radio inside shows the focus ring on the card. */
+.card:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
 /* STREAM3:END */
 
 /* STREAM4:START */
