@@ -69,3 +69,7 @@ export const QUEUE: Track[] = [
 
 /** Verified via https://open.spotify.com/oembed. */
 export const SPOTIFY = { id: "37i9dQZF1DX2UgsUIg75Vg", title: "Chilled R&B" };
+
+/** The built-in room: the QUEUE above, served at /room/slow-rnb. The picker and
+ *  the route share this, so the id is spelled once. */
+export const SLOW_RNB = { id: "slow-rnb", name: "Slow R&B" } as const;

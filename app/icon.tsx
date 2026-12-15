@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { NIGHT } from "@/lib/theme";
+import { THEME } from "@/lib/theme";
 
 export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
@@ -18,7 +18,7 @@ export default function Icon() {
           width: "100%",
           height: "100%",
           display: "flex",
-          background: NIGHT.canvas,
+          background: THEME.ink,
           borderRadius: 7,
           position: "relative",
         }}
@@ -31,7 +31,7 @@ export default function Icon() {
             width: 12,
             height: 22,
             borderRadius: 2,
-            background: NIGHT.ink,
+            background: THEME.accent,
           }}
         />
         <div
@@ -42,7 +42,7 @@ export default function Icon() {
             width: 4,
             height: 22,
             borderRadius: 2,
-            background: NIGHT.ink,
+            background: THEME.accent,
           }}
         />
       </div>

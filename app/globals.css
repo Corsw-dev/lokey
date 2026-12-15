@@ -1,72 +1,106 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 /* ─── Tokens ──────────────────────────────────────────────────────────────────
-   Lokey, Setlist v2. Source of truth: DESIGN.md §11. The five blocks between
-   the TOKENS markers must stay identical to that file; scripts/check-contrast.py
-   fails if they differ, and re-verifies every colour pair.
-
-   :root is Day. .dark is Night, the default lighting: the server renders
-   <html class="dark"> and the inline script in layout.tsx removes it when the
-   system (or the dock/footer control) says Day.                               */
+   Lokey, NAUX-style: near-black, one lime accent, Anton and Inter. One theme,
+   dark only. Source of truth: DESIGN.md. The values between the TOKENS markers
+   must match the table in that file; scripts/check-contrast.py fails if they
+   differ, and re-verifies every contrast pair.                                */
 /* TOKENS:START */
 :root {
-  --canvas: #FAFAFA;
-  --surface: #FFFFFF;
-  --overlay: #FFFFFF;
-  --well: #F4F4F5;
-  --hairline: #E4E4E7;
-  --control: #86868F;
-  --ink-1: #18181B;
-  --ink-2: #52525B;
-  --ink-3: #6B6B74;
-  --ink-disabled: #A1A1AA;
-  --accent: #E6A23C;
-  --on-accent: #09090B;
-  --accent-strong: #8A5A14;
-  --accent-wash: #FCF2DF;
-  --secondary: #4CB782;
-  --on-secondary: #09090B;
-  --secondary-strong: #1B7347;
-  --secondary-wash: #E7F4EC;
-  --focus: #8A5A14;
-  --danger: #C42B30;
-  --scrim: rgba(9, 9, 11, 0.64);
-  --accent-edge: inset 0 0 0 1px rgba(9, 9, 11, 0.16);
-  --shadow-1: 0 1px 2px rgba(24, 24, 27, 0.06);
-  --shadow-2: 0 12px 32px -12px rgba(24, 24, 27, 0.18);
+  --ink: #070707;
+  --accent: #C8FF00;
+  --card: #0A0A0A;
+  --line: rgba(255,255,255,.16);
+  --line-soft: rgba(255,255,255,.10);
+  --text: #FFFFFF;
+  --text-2: rgba(255,255,255,.60);
+  --text-3: rgba(255,255,255,.50);
+  --accent-wash: rgba(200,255,0,.09);
+  --accent-glow: 0 0 24px rgba(200,255,0,.16);
+  --bar-off: rgba(255,255,255,.12);
+  --bar-on: rgba(255,255,255,.70);
+  --playhead-glow: 0 0 12px rgba(255,255,255,.90);
+}
+/* TOKENS:END */
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+
+  /* Display sizes (Anton). Page title 40 to 72px, set title 34 to 56px, card
+     name 20 to 24px, buttons 17 to 20px. */
+  --text-page: clamp(2.5rem, 5vw, 4.5rem);
+  --text-page--line-height: 1;
+  --text-set: clamp(2.125rem, 4vw, 3.5rem);
+  --text-set--line-height: 0.98;
+  --text-card-name: clamp(1.25rem, 1.6vw, 1.5rem);
+  --text-card-name--line-height: 1;
+  --text-btn: clamp(1.0625rem, 1.4vw, 1.25rem);
+  --text-btn--line-height: 1;
+  --text-time: 1.0625rem;
+  --text-time--line-height: 1;
+
+  /* 12 pills, buttons and tiles; 16 cards and rows; 20 the preview panel. */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-full: 9999px;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.dark {
-  --canvas: #09090B;
-  --surface: #141417;
-  --overlay: #1F1F23;
-  --well: #0E0E11;
-  --hairline: #27272A;
-  --control: #71717A;
-  --ink-1: #FAFAFA;
-  --ink-2: #A1A1AA;
-  --ink-3: #8A8A93;
-  --ink-disabled: #52525B;
-  --accent: #E6A23C;
-  --on-accent: #09090B;
-  --accent-strong: #E6A23C;
-  --accent-wash: #241B0C;
-  --secondary: #4CB782;
-  --on-secondary: #09090B;
-  --secondary-strong: #4CB782;
-  --secondary-wash: #0F2419;
-  --focus: #E6A23C;
-  --danger: #E5868A;
-  --scrim: rgba(9, 9, 11, 0.64);
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-anton), "Arial Narrow", Impact, sans-serif;
+
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-accent-wash: var(--accent-wash);
+  --color-bar-off: var(--bar-off);
+  --color-bar-on: var(--bar-on);
+  --shadow-glow: var(--accent-glow);
+  --shadow-playhead: var(--playhead-glow);
+}
+
+/* LEGACY:START
+   Aliases that keep the pages not yet moved to the new look readable (dark and
+   lime instead of the old zinc and amber). Nothing new may use these names.
+   Task 4.9 deletes this block together with the components that need it. */
+:root {
+  --canvas: var(--ink);
+  --surface: var(--card);
+  --overlay: var(--card);
+  --well: var(--card);
+  --hairline: var(--line);
+  --control: var(--line);
+  --ink-1: var(--text);
+  --ink-2: var(--text-2);
+  --ink-3: var(--text-3);
+  --ink-disabled: rgba(255,255,255,.35);
+  --on-accent: var(--ink);
+  --accent-strong: var(--accent);
+  --secondary: var(--accent);
+  --on-secondary: var(--ink);
+  --secondary-strong: var(--accent);
+  --secondary-wash: var(--accent-wash);
+  --focus: var(--accent);
+  --danger: var(--text);
+  --scrim: rgba(7,7,7,.64);
   --accent-edge: none;
   --shadow-1: none;
   --shadow-2: none;
 }
 
 @theme {
-  --color-*: initial;
-  --radius-*: initial;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-display: clamp(2.25rem, 5vw, 3.5rem);
   --text-display--line-height: 1.05;
@@ -101,16 +135,9 @@
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-sheet: 20px;
-
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-overlay: var(--overlay);
@@ -121,10 +148,8 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-ink-disabled: var(--ink-disabled);
-  --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-strong: var(--accent-strong);
-  --color-accent-wash: var(--accent-wash);
   --color-secondary: var(--secondary);
   --color-on-secondary: var(--on-secondary);
   --color-secondary-strong: var(--secondary-strong);
@@ -135,39 +160,37 @@
   --shadow-1: var(--shadow-1);
   --shadow-2: var(--shadow-2);
 }
-/* TOKENS:END */
+/* LEGACY:END */
 
 /* ─── Base ────────────────────────────────────────────────────────────────── */
+/* No background on html: the body's propagates to the canvas, which is what
+   lets Forecast's fixed backdrop (z-index -10) show above it. */
 html {
-  color-scheme: light;
+  color-scheme: dark;
   scroll-behavior: smooth;
   scroll-padding-top: 64px;
 }
-html.dark,
-.dark {
-  color-scheme: dark;
-}
 
 body {
-  background: var(--canvas);
-  color: var(--ink-1);
+  background: var(--ink);
+  color: var(--text);
   font-family: var(--font-sans);
-  font-size: var(--text-body);
+  font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  accent-color: var(--secondary);
-  caret-color: var(--accent-strong);
+  accent-color: var(--accent);
+  caret-color: var(--accent);
 }
 
 ::selection {
   background: var(--accent);
-  color: var(--on-accent);
+  color: var(--ink);
 }
 
-/* One quiet focus ring everywhere: a single 2px outline, 1px off the element. */
+/* One focus style everywhere: a 3px accent outline, 2px off the element. */
 :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* The skip link is the first thing a keyboard reaches. */
@@ -176,15 +199,238 @@ body {
   left: 16px;
   top: -64px;
   z-index: 50;
-  padding: 8px 12px;
-  border-radius: var(--radius-control);
+  padding: 10px 16px;
+  border-radius: 12px;
   background: var(--accent);
-  color: var(--on-accent);
+  color: var(--ink);
   font-weight: 600;
 }
 .skip:focus {
   top: 8px;
 }
+
+/* ─── Kit ─────────────────────────────────────────────────────────────────────
+   The classes the screens are built from. Names are a contract: see the plan's
+   Task 1.1 and DESIGN.md. Nothing here is page specific.                      */
+
+/* Page column: 1200px, 16px gutters on a phone, 32px from 640px. */
+@utility frame {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (min-width: 640px) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Anton, always uppercase. Sizes come from text-page, text-set, text-card-name,
+   text-btn and text-time. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* The accent overline above a title ("Now playing · 1 of 32"). */
+@utility kicker {
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* The quiet Anton caption ("On air", "Setlist · 32 songs"). */
+@utility cap {
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Card: 2px edge at 16% white, 16px radius. Selected = accent edge, accent
+   wash and the glow. Current (a row in the setlist) = the same without the
+   glow. Dashed = the "Paste a link" card. */
+@utility card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  transition:
+    border-color 200ms var(--ease-standard),
+    background-color 200ms var(--ease-standard),
+    box-shadow 200ms var(--ease-standard);
+  &[data-selected="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    box-shadow: var(--accent-glow);
+  }
+  &[data-current="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+  }
+  &[data-dashed="true"] {
+    border-style: dashed;
+    background: transparent;
+  }
+}
+
+/* Pill: the button. Anton caps, 12px radius, 44px tall. Three looks:
+   pill-solid (accent fill), pill-outline (white edge), pill-accent (accent edge). */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-size: var(--text-btn);
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-standard),
+    background-color 200ms var(--ease-standard),
+    border-color 200ms var(--ease-standard),
+    color 200ms var(--ease-standard);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+@utility pill-solid {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in oklab, var(--accent) 88%, var(--text));
+  }
+}
+@utility pill-outline {
+  border-color: color-mix(in oklab, var(--text) 30%, transparent);
+  color: var(--text);
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--text-2);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--accent);
+  }
+}
+@utility pill-accent {
+  border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  color: var(--accent);
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--accent-wash);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+  }
+}
+
+/* Text field: 44px, card fill, 2px edge, 12px radius, 16px text. */
+@utility input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  transition: border-color 200ms var(--ease-standard);
+  &::placeholder {
+    color: var(--text-3);
+  }
+  &:focus-visible {
+    border-color: var(--accent);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--text-2);
+  }
+}
+
+/* The switch track (42 x 24). Put data-on="true" on it when it is on. */
+@utility toggle {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border: 2px solid var(--line);
+  border-radius: 9999px;
+  background: var(--bar-off);
+  transition:
+    background-color 200ms var(--ease-standard),
+    border-color 200ms var(--ease-standard);
+  &::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: var(--text-2);
+    transition:
+      transform 200ms var(--ease-standard),
+      background-color 200ms var(--ease-standard);
+  }
+  &[data-on="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  &[data-on="true"]::after {
+    transform: translateX(18px);
+    background: var(--ink);
+  }
+}
+
+/* Reduced motion: no press scale, no glow or colour transitions, no loops. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .pill:active {
+    transform: none !important;
+  }
+}
+
+/* ─── Per-stream sections ─────────────────────────────────────────────────────
+   Each stream adds CSS only between its own markers, so parallel branches never
+   touch the same lines of this file. */
+/* STREAM2:START */
+/* STREAM2:END */
+
+/* STREAM3:START */
+/* STREAM3:END */
+
+/* STREAM4:START */
+/* STREAM4:END */
 
 /* ─── Type ────────────────────────────────────────────────────────────────────
    Geist for everything people read and tap, Geist 600 for page titles. Geist
