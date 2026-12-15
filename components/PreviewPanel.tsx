@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { barStates, seededBars } from "@/lib/heat";
 import type { Preview } from "@/lib/rooms";
 import { inTag } from "@/lib/setlist";
+import { useHook } from "@/lib/useHook";
 
 const BARS = 56;
 /** The decorative strip's lit stretch, as fractions of its length (a stand-in for a hook window). */
@@ -18,6 +19,8 @@ const TONE = { off: "bg-bar-off", on: "bg-bar-on", played: "bg-accent" } as cons
  *  Rows are plain text; while Yours is still fetching they are skeletons, and
  *  if there is nothing to show the panel is just its name and line. */
 export function PreviewPanel({ preview, className = "" }: { preview: Preview; className?: string }) {
+  // The tags follow the Hooks switch, as the set's do: hooks off, every song is FULL.
+  const hooks = useHook();
   const bars = useMemo(() => {
     const heights = seededBars(preview.seed, BARS);
     const states = barStates(BARS, WINDOW, 0, 100);
@@ -74,7 +77,7 @@ export function PreviewPanel({ preview, className = "" }: { preview: Preview; cl
                     {s.title}
                     <em className="ml-2 not-italic text-fg-3">{s.artist}</em>
                   </span>
-                  <span className="display shrink-0 text-sm text-fg-3">{s.tag ?? inTag(s, true)}</span>
+                  <span className="display shrink-0 text-sm text-fg-3">{s.tag ?? inTag(s, hooks)}</span>
                 </li>
               ))}
             </ol>
