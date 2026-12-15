@@ -2,34 +2,31 @@
 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert } from "lucide-react";
-import { Grooves } from "./Grooves";
+import { Pill } from "./Pill";
 
-/** Empty: nothing is wrong, nothing is here yet. A 96px groove glyph, one line
- *  about what will appear, and at most one action. Left-aligned, compact. */
+/** Empty: nothing is wrong, nothing is here yet. One plain sentence in a card,
+ *  and at most one action. */
 export function EmptyState({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 py-6">
-      <Grooves className="h-[50px] w-24" />
-      <p className="max-w-[44ch] text-body-sm text-pretty text-ink-2">{children}</p>
-      {action}
+    <div className="card p-5">
+      <p className="max-w-[44ch] text-pretty text-fg-2">{children}</p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-/** Error: something failed, and it says so in plain words. Never HTTP text,
- *  and never dressed up as an empty state. */
+/** Error: something failed, and it says so in a plain sentence. Never HTTP text,
+ *  and never dressed up as an empty state. Announced to screen readers. */
 export function ErrorState({ children }: { children: ReactNode }) {
   const router = useRouter();
   return (
-    <div role="alert" className="flex flex-col items-start gap-3 py-6">
-      <p className="flex max-w-[44ch] items-start gap-2 text-body-sm text-pretty text-ink-1">
-        <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-danger" />
-        {children}
-      </p>
-      <button type="button" onClick={() => router.refresh()} className="btn btn-secondary">
-        Try again
-      </button>
+    <div role="alert" className="card p-5">
+      <p className="max-w-[44ch] text-pretty text-fg">{children}</p>
+      <div className="mt-4">
+        <Pill variant="outline" onClick={() => router.refresh()}>
+          Try again
+        </Pill>
+      </div>
     </div>
   );
 }
@@ -48,7 +45,19 @@ export function plainError(e: unknown, fallback: string): string {
   return fallback;
 }
 
-/** Loading: a block that matches the layout it stands in for. */
+/** Loading: a block shaped like what it stands in for. `className` sets the
+ *  size; it is a card's 16px radius unless `className` names a radius. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`skeleton ${className}`} />;
+  return <div aria-hidden="true" className={`skeleton ${/\brounded/.test(className) ? "" : "rounded-md"} ${className}`} />;
+}
+
+/** Loading for a list page: the two-column card grid, as skeleton cards. */
+export function SkeletonCards({ count = 6 }: { count?: number }) {
+  return (
+    <div aria-hidden="true" className="grid gap-3 sm:grid-cols-2">
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} className="h-[92px]" />
+      ))}
+    </div>
+  );
 }

@@ -430,6 +430,15 @@ body {
 /* STREAM3:END */
 
 /* STREAM4:START */
+/* Loading: a block that breathes once per 1.6s. The caller sets the radius. */
+.skeleton {
+  background: var(--line-soft);
+  animation: breathe 1.6s var(--ease-standard) infinite;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
 /* STREAM4:END */
 
 /* ─── Type ────────────────────────────────────────────────────────────────────
@@ -728,14 +737,6 @@ input[type="range"].seek {
 }
 .seek:disabled::-moz-range-thumb {
   background: var(--ink-disabled);
-}
-
-/* ─── Loading ─────────────────────────────────────────────────────────────────
-   Skeletons match the final layout and breathe once per 1.6s. */
-.skeleton {
-  background: var(--hairline);
-  border-radius: var(--radius-control);
-  animation: breathe 1.6s var(--ease-standard) infinite;
 }
 
 /* ─── Motion ──────────────────────────────────────────────────────────────────
