@@ -12,6 +12,7 @@ import {
   seekFromPointer,
   toBars,
 } from "./heat.ts";
+import { clampSeek, stripOwnsKey } from "./heat.ts";
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} is not within ${eps} of ${b}`);
 
@@ -146,4 +147,48 @@ test("playheadPercent is clamped and never NaN", () => {
   assert.equal(playheadPercent(500, 240), 100);
   assert.equal(playheadPercent(5, 0), 0);
   assert.equal(playheadPercent(NaN, 240), 0);
+});
+
+// ── clampSeek (review I-1: a seek past OUT must not hand over to the next song) ──
+
+test("clampSeek: no window (hooks off, no hook, Play full) clamps nothing", () => {
+  assert.equal(clampSeek(200, null), 200);
+  assert.equal(clampSeek(0, null), 0);
+});
+
+test("clampSeek: inside the window the seek lands where it was asked", () => {
+  assert.equal(clampSeek(60, { start: 40, end: 87 }), 60);
+  assert.equal(clampSeek(40, { start: 40, end: 87 }), 40);
+});
+
+test("clampSeek: past OUT (a click right of the flag, End, Right near OUT) stops one second short of it", () => {
+  assert.equal(clampSeek(168, { start: 40, end: 87 }), 86);
+  assert.equal(clampSeek(87, { start: 40, end: 87 }), 86);
+  assert.equal(clampSeek(248, { start: 40, end: 87 }), 86, "End: the whole song's length");
+  assert.equal(clampSeek(89, { start: 40, end: 87 }), 86, "Right at 84 s");
+});
+
+test("clampSeek: before IN stays allowed (it plays into the hook)", () => {
+  assert.equal(clampSeek(20, { start: 40, end: 87 }), 20);
+  assert.equal(clampSeek(0, { start: 40, end: 87 }), 0, "Home");
+});
+
+test("clampSeek: a window shorter than one second lands on its IN, never before 0", () => {
+  assert.equal(clampSeek(30, { start: 10, end: 10.5 }), 10);
+  assert.equal(clampSeek(30, { start: 0, end: 0.5 }), 0);
+  assert.equal(clampSeek(5, { start: 10, end: 10.5 }), 5, "before IN is still allowed");
+});
+
+// ── stripOwnsKey (review M-2: the strip's keys never reach the page's next/previous) ──
+
+test("stripOwnsKey: the arrows, Home and End belong to the strip, loaded or not", () => {
+  for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"]) {
+    assert.equal(stripOwnsKey(key), true, key);
+    // with no duration there is nothing to seek, but the key is still the strip's
+    assert.equal(seekFromKey(key, 0, 0), null, key);
+  }
+});
+
+test("stripOwnsKey: everything else goes on to the page (Space is play and pause)", () => {
+  for (const key of [" ", "Enter", "Tab", "Escape", "a", "PageDown"]) assert.equal(stripOwnsKey(key), false, key);
 });

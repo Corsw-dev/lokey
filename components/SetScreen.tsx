@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import type { Track } from "@/lib/queue";
 import { useQueue } from "@/lib/useQueue";
+import { clampSeek } from "@/lib/heat";
 import { displayArtist, displayTitle } from "@/lib/player";
 import { hookMinutes, inTag, songCount } from "@/lib/setlist";
 import { BarStrip } from "./BarStrip";
@@ -80,7 +81,8 @@ export function SetScreen({ name, tracks, links = [], editor }: Props) {
             hook={win}
             elapsed={video.elapsed}
             duration={video.duration}
-            onSeek={video.seek}
+            // The engine ends a hooked song at OUT, so a seek past it would skip to the next song.
+            onSeek={(s) => video.seek(clampSeek(s, win))}
           />
 
           <div className="mt-4 flex flex-wrap gap-2.5">

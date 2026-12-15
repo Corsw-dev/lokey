@@ -126,6 +126,23 @@ export function seekFromPointer(x: number, width: number, duration: number): num
   return Math.min(1, Math.max(0, x / width)) * duration;
 }
 
+/** Where a strip seek may land. The strip shows the whole song, but while a hook
+ *  window applies the engine ends the track at its OUT: a seek past it would hand
+ *  over to the next song at the next tick. So it stops one second short of OUT
+ *  (never before IN, for a window under a second). Before IN is allowed: it plays
+ *  into the hook. `hook` null (hooks off, no hook, Play full) clamps nothing. */
+export function clampSeek(seconds: number, hook: HookWindow | null): number {
+  if (!hook || !(hook.end > hook.start)) return seconds;
+  return Math.min(seconds, Math.max(hook.start, hook.end - 1));
+}
+
+/** The keys the strip keeps for itself whenever it has focus, even before the
+ *  song's length is known (then they do nothing): the page's own handler would
+ *  take Left and Right as previous and next track. */
+export function stripOwnsKey(key: string): boolean {
+  return ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(key);
+}
+
 /** Where a key press on the strip seeks to, or null when the key is not ours.
  *  Left and Right (and Down and Up) move `step` seconds, Home and End jump. */
 export function seekFromKey(key: string, current: number, duration: number, step = KEY_STEP_S): number | null {

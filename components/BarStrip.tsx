@@ -11,6 +11,7 @@ import {
   seekFromKey,
   seekFromPointer,
   seededBars,
+  stripOwnsKey,
   toBars,
 } from "@/lib/heat";
 import type { BarState, HookWindow } from "@/lib/heat";
@@ -32,7 +33,8 @@ type Props = {
   /** The live video's playhead and length, in the video's own seconds. */
   elapsed: number;
   duration: number;
-  /** Absolute seconds in the video. The engine clamps. */
+  /** Absolute seconds in the video, anywhere on the whole song. The engine does
+   *  NOT keep it inside the hook: the caller does (`clampSeek`). */
   onSeek: (seconds: number) => void;
 };
 
@@ -69,11 +71,12 @@ export function BarStrip({ videoId, heat, hook, elapsed, duration, onSeek }: Pro
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = seekFromKey(e.key, elapsed, duration);
-    if (next === null) return;
+    if (!stripOwnsKey(e.key)) return;
+    // Ours even with nothing to seek yet: the page would take Left and Right as next and previous.
     e.preventDefault();
     e.stopPropagation();
-    onSeek(next);
+    const next = seekFromKey(e.key, elapsed, duration);
+    if (next !== null) onSeek(next);
   };
 
   return (
