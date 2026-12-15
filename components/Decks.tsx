@@ -23,8 +23,7 @@ export type DecksView = {
  *  `className`, `innerClassName` and the optional children and caption change.
  *
  *  Compliance, same as YouTubePlayer: never hidden, never under 200 x 200,
- *  nothing drawn over it (the live deck's wave is the one accepted exception and
- *  arrives as `children`), controls on. */
+ *  nothing drawn over it, controls on. */
 export function Deck({
   hostRef,
   className = "",
@@ -38,14 +37,14 @@ export function Deck({
   hostRef: RefObject<HTMLDivElement | null>;
   /** The tile: where it sits in the page. */
   className?: string;
-  /** The box around the player: how wide it is, and what the wave is placed against. */
+  /** The box around the player: its width and its edge. */
   innerClassName?: string;
   playerClassName?: string;
   flush?: boolean;
   /** A row above the box (the idle deck's "Up next" line). It is inserted
    *  before the box, which stays where it is, so the iframe is not touched. */
   header?: ReactNode;
-  /** Over or under the picture, inside the box (the live deck's wave). */
+  /** Inside the box, after the player. Nothing may be drawn over the picture. */
   children?: ReactNode;
   /** Under the box. */
   caption?: ReactNode;
@@ -63,21 +62,23 @@ export function Deck({
 }
 
 /** The idle deck's header row: what is warming up behind the live one. An
- *  "Up next" overline and the title on one line, truncated. */
+ *  "Up next" caption and the title on one line, truncated. */
 export function UpNext({ track, className = "" }: { track: Track | null; className?: string }) {
   return (
-    <p className={`flex h-8 items-center gap-2 overflow-hidden ${className}`}>
-      <span className="shrink-0 text-overline uppercase text-ink-3">Up next</span>
-      {track && <span className="min-w-0 truncate text-label text-ink-2">{displayTitle(track)}</span>}
+    <p className={`cap mb-2 flex items-center gap-2 overflow-hidden ${className}`}>
+      <span className="shrink-0">Up next</span>
+      {track && (
+        <span className="min-w-0 truncate font-sans normal-case tracking-normal text-fg-2">{displayTitle(track)}</span>
+      )}
     </p>
   );
 }
 
 /** Both players in one column, live first: for a page with its own layout
- *  (Forecast). The listening shell does not use this; it places each `Deck`
- *  itself. Tile 0 is always first in the markup and tile 1 second, `order-*`
- *  does the rest, so the iframes stay where they are when the decks swap.
- *  In single mode (iPhone, iPad) there is one tile and it looks like it always did. */
+ *  (Forecast). `SetScreen` places each `Deck` itself. Tile 0 is always first in
+ *  the markup and tile 1 second, `order-*` does the rest, so the iframes stay
+ *  where they are when the decks swap. The live tile has the accent edge. In
+ *  single mode (iPhone, iPad) there is one tile. */
 export function Decks({ decks, className = "" }: { decks: DecksView; className?: string }) {
   const { hosts, mode, live, next } = decks;
   return (
@@ -90,6 +91,8 @@ export function Decks({ decks, className = "" }: { decks: DecksView; className?:
             key={id}
             hostRef={hosts[id]}
             className={onAir ? "order-1 w-full" : "order-2 w-60 max-w-full"}
+            innerClassName={`overflow-hidden rounded-sm border-2 transition-colors duration-200 ${onAir ? "border-accent" : "border-line"}`}
+            flush
             header={onAir ? null : <UpNext track={next} />}
           />
         );

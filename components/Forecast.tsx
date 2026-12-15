@@ -1,19 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Check } from "lucide-react";
 import { FORECAST } from "@/lib/forecast";
 import { BACKDROPS, SCRIMS, backdropFor } from "@/lib/backdrops";
 import { useQueue } from "@/lib/useQueue";
 import { useIdle } from "@/lib/useIdle";
-import { displayArtist, displayTitle } from "@/lib/player";
+import { displayArtist, displayTitle, fmt } from "@/lib/player";
 import { Backdrop } from "./Backdrop";
-import { Mark } from "./Mark";
-import { NowPlaying } from "./NowPlaying";
 import { Decks } from "./Decks";
+import { Pill } from "./Pill";
+import { TopBar } from "./TopBar";
 import { Seek, Controls } from "./Transport";
 
+/** Forecast: pick the weather, it gets scored in lofi. Its scenery (the
+ *  gradients and the footage) is the one place Lokey has colour besides the
+ *  accent, and it keeps its own layout: only the header and the buttons are the
+ *  new kit (`TopBar`, `Pill`, `Decks` with its accent edge). */
 export function Forecast() {
   const [roomIndex, setRoomIndex] = useState(0);
   const room = FORECAST[roomIndex];
@@ -30,83 +32,70 @@ export function Forecast() {
   const chrome = `transition-opacity duration-1000 ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`;
 
   return (
-    // Forecast is always Night: its text sits on footage, so it does not follow
-    // the System / Night / Day setting. `dark` re-points every token below.
-    <div className="dark text-ink-1">
+    <div className="text-fg">
       <Backdrop
         id={room.id}
         sources={backdropFor(BACKDROPS[room.id] ?? [], index)}
-        scrim={SCRIMS[room.id] ?? "from-canvas/40 via-transparent to-canvas/75"}
+        scrim={SCRIMS[room.id] ?? "from-ink/40 via-transparent to-ink/75"}
       />
 
-      <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 py-4 sm:px-6">
-        <header className={`${chrome} flex h-12 items-center justify-between gap-4`}>
-          <span className="flex items-center gap-2">
-            <Mark className="h-5 w-auto" />
-            <span className="text-heading">Forecast</span>
-          </span>
-          <Link href="/" className="navlink">
-            <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
-            Lokey
-          </Link>
-        </header>
+      <div className="flex min-h-dvh flex-col">
+        <div className={chrome}>
+          <TopBar links={[{ href: "/", label: "Rooms" }]} />
+        </div>
 
-        <main id="main" className="flex flex-1 flex-col justify-center py-8">
-          <h1 className={`${chrome} mb-4 text-title`}>{room.name}</h1>
-
-          <Decks decks={decks} />
-
-          <div className={`${chrome} mt-6`}>
-            {/* Four weather rooms: too many for a segmented control, so chips. */}
-            <div role="group" aria-label="Weather" className="flex flex-wrap gap-2">
-              {FORECAST.map((r, i) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setRoomIndex(i)}
-                  aria-pressed={i === roomIndex}
-                  className="chip"
-                >
-                  {i === roomIndex && <Check size={16} strokeWidth={1.75} aria-hidden="true" />}
-                  {r.name}
-                </button>
-              ))}
+        <main id="main" className="frame flex flex-1 flex-col justify-center py-6">
+          <div className="mx-auto w-full max-w-2xl">
+            <div className={`${chrome} mb-4`}>
+              <p className="kicker">Forecast</p>
+              <h1 className="display mt-2 text-set">{room.name}</h1>
             </div>
 
-            <div className="mt-4">
-              <NowPlaying
-                videoId={track.yt}
-                title={displayTitle(track)}
-                artist={displayArtist(track)}
-                elapsed={elapsed}
-                duration={duration}
-                playing={playing}
-              />
-            </div>
+            <Decks decks={decks} />
 
-            <div className="mt-2">
-              <Seek id="seek-forecast" elapsed={elapsed} duration={duration} onSeek={seek} times={false} />
-            </div>
+            <div className={`${chrome} mt-6`}>
+              <div role="group" aria-label="Weather" className="flex flex-wrap gap-2">
+                {FORECAST.map((r, i) => (
+                  <Pill key={r.id} variant="outline" aria-pressed={i === roomIndex} onClick={() => setRoomIndex(i)}>
+                    {r.name}
+                  </Pill>
+                ))}
+              </div>
 
-            <div className="mt-1 flex justify-center">
-              <Controls
-                playing={playing}
-                ready={ready}
-                onPrev={() => skip(-1)}
-                onNext={() => skip(1)}
-                onToggle={toggle}
-              />
+              <div className="mt-5 flex items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="display truncate text-card-name">{displayTitle(track)}</p>
+                  <p className="truncate text-sm text-fg-2">{displayArtist(track)}</p>
+                </div>
+                <span className="display shrink-0 text-time text-fg-2">
+                  {fmt(elapsed)} / {duration ? fmt(duration) : "–:––"}
+                </span>
+              </div>
+
+              <div className="mt-2">
+                <Seek id="seek-forecast" elapsed={elapsed} duration={duration} onSeek={seek} />
+              </div>
+
+              <div className="mt-1 flex justify-center">
+                <Controls
+                  playing={playing}
+                  ready={ready}
+                  onPrev={() => skip(-1)}
+                  onNext={() => skip(1)}
+                  onToggle={toggle}
+                />
+              </div>
             </div>
           </div>
         </main>
 
-        <p role="status" aria-live="polite" className="min-h-5 text-center text-body-sm text-ink-2">
+        <p role="status" aria-live="polite" className="min-h-5 text-center text-sm text-fg-2">
           {notice}
         </p>
 
-        <footer className={`${chrome} flex min-h-12 items-center justify-between gap-4 text-body-sm text-ink-2`}>
+        <footer className={`${chrome} frame flex min-h-12 items-center justify-between gap-4 text-sm text-fg-2`}>
           <span>{room.tagline}</span>
-          <a href="https://scenestudio.corsw.com" className="navlink">
+          <a href="https://scenestudio.corsw.com" className="inline-flex min-h-11 items-center hover:text-fg">
             Scene
           </a>
         </footer>

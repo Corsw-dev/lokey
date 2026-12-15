@@ -461,6 +461,61 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
 }
+/* Forecast's seek bar: a drawn track sits under the range input (Transport.tsx),
+   the input supplies the 44px hit area and the thumb. */
+input[type="range"].seek {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.seek::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+.seek::-moz-range-track {
+  height: 44px;
+  background: transparent;
+}
+.seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 15px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--text);
+}
+.seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--text);
+}
+.seek:focus-visible {
+  outline: none;
+}
+.seek:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.seek:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.seek:disabled {
+  cursor: not-allowed;
+}
+
+/* Forecast's footage is off under reduced motion; the gradient base stays. */
+@media (prefers-reduced-motion: reduce) {
+  .bg-video { display: none; }
+}
 /* STREAM4:END */
 
 /* ─── Type ────────────────────────────────────────────────────────────────────
@@ -703,63 +758,6 @@ body {
 }
 .eq[data-on="true"] > i:nth-child(2) { animation-duration: 700ms; animation-delay: -250ms; }
 .eq[data-on="true"] > i:nth-child(3) { animation-duration: 1100ms; animation-delay: -500ms; }
-
-/* The seek bar is a native range input: the drawn track and its fill sit under
-   it in Transport.tsx, the input supplies the 44px hit area and the thumb. */
-input[type="range"].seek {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 44px;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.seek::-webkit-slider-runnable-track {
-  height: 44px;
-  background: transparent;
-}
-.seek::-moz-range-track {
-  height: 44px;
-  background: transparent;
-}
-.seek::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: 15px;
-  border: 0;
-  border-radius: 9999px;
-  background: var(--ink-1);
-}
-.seek::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border: 0;
-  border-radius: 9999px;
-  background: var(--ink-1);
-}
-.seek:focus-visible {
-  outline: none;
-}
-.seek:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.seek:focus-visible::-moz-range-thumb {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.seek:disabled {
-  cursor: not-allowed;
-}
-.seek:disabled::-webkit-slider-thumb {
-  background: var(--ink-disabled);
-}
-.seek:disabled::-moz-range-thumb {
-  background: var(--ink-disabled);
-}
 
 /* ─── Motion ──────────────────────────────────────────────────────────────────
    120ms press/hover, 200ms small enters, 320ms page-level. The only perpetual

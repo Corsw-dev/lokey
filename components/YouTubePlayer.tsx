@@ -28,8 +28,8 @@ export function YouTubePlayer({
     <div
       // z-[110] stays above anything the page might layer later (toasts,
       // sheets, a scrim). Nothing is drawn over the player: the RMF prohibition
-      // on covering it is not negotiable. `bg-well` is the loading state.
-      className={`relative z-[110] aspect-video min-h-[200px] w-full overflow-hidden bg-well [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full ${flush ? "" : "rounded-control"} ${className}`}
+      // on covering it is not negotiable. `bg-card` is the loading state.
+      className={`relative z-[110] aspect-video min-h-[200px] w-full overflow-hidden bg-card [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:size-full ${flush ? "" : "rounded-sm"} ${className}`}
     >
       <div ref={hostRef} />
     </div>
