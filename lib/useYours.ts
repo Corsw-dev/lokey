@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isShareCode } from "./playlists";
 import type { StoredTrack } from "./playlists";
 import type { Saved } from "./savedPlaylists";
 import { summarizeLists } from "./rooms";
@@ -16,7 +17,12 @@ type Fetched = { key: string; data: ListRoomData | null };
  *
  *  `count` is how many are saved (localStorage), whatever the fetches do. */
 export function useYours(saved: Saved[]): { status: YoursStatus; data: ListRoomData | null } {
-  const codes = saved.slice(0, 3).map((p) => p.code).join(",");
+  // localStorage is not trusted: only a real share code goes into the fetch path.
+  const codes = saved
+    .filter((p) => isShareCode(p.code))
+    .slice(0, 3)
+    .map((p) => p.code)
+    .join(",");
   const [done, setDone] = useState<Fetched | null>(null);
 
   useEffect(() => {
