@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { NIGHT } from "@/lib/theme";
+import { THEME } from "@/lib/theme";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: NIGHT.canvas,
-    theme_color: NIGHT.canvas,
+    background_color: THEME.ink,
+    theme_color: THEME.ink,
     orientation: "any",
     categories: ["music", "entertainment"],
     icons: [

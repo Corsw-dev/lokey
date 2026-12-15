@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import { Mark } from "./Mark";
-import { ThemeSwitch } from "./ThemeSwitch";
 
 export type NavLink = {
   href: string;
@@ -90,10 +89,8 @@ export function SiteHeader({
   );
 }
 
-/** The footer carries the theme control, so it is one place on every page that
- *  has a footer. `children` is the page's own line or links. On the listening
- *  shell the dock carries the control from `lg`, so the footer is a phone-only
- *  bar there (`mobileOnly`). */
+/** `children` is the page's own line or links. On the listening shell the
+ *  footer is a phone-only bar (`mobileOnly`). */
 export function SiteFooter({
   children,
   mobileOnly = false,
@@ -105,7 +102,6 @@ export function SiteFooter({
     <footer className={`mt-auto border-t border-hairline ${mobileOnly ? "lg:hidden" : ""}`}>
       <div className={`${frame("full")} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3`}>
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 text-label text-ink-2">{children}</div>
-        <ThemeSwitch name={mobileOnly ? "theme-footer" : "theme"} />
       </div>
     </footer>
   );

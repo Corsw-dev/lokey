@@ -9,7 +9,6 @@ import { Deck, UpNext } from "./Decks";
 import { HookSwitch } from "./HookSwitch";
 import { NowPlaying } from "./NowPlaying";
 import { SiteFooter, SiteHeader, pageFrame, type NavLink } from "./SiteChrome";
-import { ThemeSwitch } from "./ThemeSwitch";
 import { TrackList } from "./TrackList";
 import { Wave } from "./Wave";
 import { Controls, Seek } from "./Transport";
@@ -157,12 +156,9 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
             </div>
           </div>
 
-          {/* The Hooks switch, beside the theme control. It renders nothing when no
-              track has a cue. Below lg it has the row to itself (the theme control
-              is in the footer there). */}
+          {/* The Hooks switch. It renders nothing when no track has a cue. */}
           <div className="flex items-center justify-end gap-3 max-lg:hidden">
             <HookSwitch tracks={tracks} />
-            <ThemeSwitch name="theme-dock" />
           </div>
           <div className="flex lg:hidden empty:hidden">
             <HookSwitch tracks={tracks} />
