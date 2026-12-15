@@ -59,7 +59,9 @@ export function SetScreen({ name, tracks, links = [], editor }: Props) {
         <HookSwitch />
       </TopBar>
 
-      <main id="main" className="frame grid grid-cols-[minmax(0,1fr)] gap-x-10 pb-20 pt-4 lg:grid-cols-[minmax(0,1fr)_31%]">
+      {/* Right column: 31%, but never under 360px (a 200px-tall 16:9 tile is 356 wide, plus its 2px edge),
+          or between 1024 and ~1100px the tiles run past the page edge and the overflow-hidden root clips them. */}
+      <main id="main" className="frame grid grid-cols-[minmax(0,1fr)] gap-x-10 pb-20 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,31%)]">
         <h1 className="sr-only">{name}</h1>
 
         <section aria-label="Now playing" className="min-w-0 lg:col-start-1 lg:row-start-1">
