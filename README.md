@@ -149,6 +149,14 @@ get hooks too; sets over 15 minutes are never cut. Forecast is untouched.
   so a playing song is not restarted) and resets when the track changes. In
   single mode (iPhone, iPad) the engine hands the end to YouTube at load time,
   so lifting it reloads at the playhead (`lib/playFull.ts`, `resumeAt`).
+  Turning it off there reloads at the playhead too, with the hook's end back
+  (`stopPlayFull`), or goes to the next song if the playhead is already past OUT.
+  Neither reload starts a paused song. It is not offered for a hand-set cue
+  with only a start: there is no end to lift.
+- **Seeking on the strip.** The strip shows the whole song, but the engine ends
+  a hooked song at OUT, so while a hook applies a strip seek (click, drag, End,
+  Right) stops one second short of OUT (`clampSeek` in `lib/heat.ts`). Before IN
+  is allowed.
 - **The 30-day clock does not apply to cue numbers.** They are ours, not API
   data. The video id and title they sit beside still follow the clock below.
 
