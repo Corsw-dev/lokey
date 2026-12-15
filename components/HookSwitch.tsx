@@ -1,28 +1,47 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { hasCue, type Cue } from "@/lib/player";
 import { setHook, useHook } from "@/lib/useHook";
+import { pillClass } from "./Pill";
 
-/** Hooks on: tracks with a cue play only their hook. Off: whole songs.
- *  Renders nothing when no track in the list has a cue, so rooms without hooks
- *  (all of the curated ones) never see it.
+/** The Hooks switch: on, songs start at their best part; off, whole songs.
+ *  The state lives in `lib/useHook.ts` (localStorage), so every instance on a
+ *  page agrees and nothing is passed down.
  *
- *  A filter chip: pill, 28px to the eye and 44px to the finger, `aria-pressed`.
- *  On is green (a check, green wash and text), because it is playback state;
- *  off is the plain neutral chip. It sits in the dock beside the theme control. */
-export function HookSwitch({ tracks }: { tracks: Cue[] }) {
+ *  `pill` is the button for the top bar: an outline pill, accent edge and wash
+ *  while on (`aria-pressed`). `toggle` is the picker footer's version: the
+ *  switch plus its one line. Both are 44px to the finger. */
+export function HookSwitch({
+  variant = "pill",
+  className = "",
+}: {
+  variant?: "pill" | "toggle";
+  className?: string;
+}) {
   const on = useHook();
-  if (!tracks.some(hasCue)) return null;
+
+  if (variant === "toggle") {
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        onClick={() => setHook(!on)}
+        className={`flex min-h-11 items-center gap-3 text-left text-sm text-fg-2 ${className}`}
+      >
+        <span className="toggle" data-on={on} aria-hidden="true" />
+        <span>{on ? "Hooks on: songs start at their best part" : "Hooks off: whole songs"}</span>
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
       aria-pressed={on}
       onClick={() => setHook(!on)}
-      title="Play only each track's hook"
-      className="chip"
+      title="Start each song at its best part"
+      className={pillClass("outline", `px-4 ${className}`)}
     >
-      {on && <Check size={14} strokeWidth={2} aria-hidden="true" />}
       Hooks
     </button>
   );

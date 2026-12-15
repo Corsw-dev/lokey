@@ -156,12 +156,12 @@ export function PlayerShell({ queue, tracks, links, meta, title, railTitle, foot
             </div>
           </div>
 
-          {/* The Hooks switch. It renders nothing when no track has a cue. */}
+          {/* The Hooks pill: one from lg, one below. */}
           <div className="flex items-center justify-end gap-3 max-lg:hidden">
-            <HookSwitch tracks={tracks} />
+            <HookSwitch />
           </div>
-          <div className="flex lg:hidden empty:hidden">
-            <HookSwitch tracks={tracks} />
+          <div className="flex lg:hidden">
+            <HookSwitch />
           </div>
         </section>
 
