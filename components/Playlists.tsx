@@ -1,14 +1,18 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Check, CircleAlert, Copy, Globe, Lock, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Check, CircleAlert, Copy, X } from "lucide-react";
 import { EmptyState, plainError } from "./States";
-import { SiteFooter, SiteHeader, pageFrame } from "./SiteChrome";
+import { IconButton } from "./IconButton";
+import { Pill, PillLink } from "./Pill";
 import { Switch } from "./Switch";
+import { TopBar } from "./TopBar";
 import { isShareCode, TITLE_MAX, TRACKS_MAX, type StoredTrack } from "@/lib/playlists";
 import { tracksFromLink } from "@/lib/addTracks";
 import { rememberPlaylist, useSavedPlaylists, type Saved } from "@/lib/savedPlaylists";
+import { songCount } from "@/lib/setlist";
 
 // Mounted after hydration: the saved list lives in localStorage, so the server
 // and the first client render both see it empty. Without this the empty state
@@ -17,19 +21,35 @@ const noop = () => () => {};
 
 const NOT_A_CODE = "That doesn't look like a code. Codes are 10 letters and digits, without I, L, O or U.";
 
-/** A line of feedback under a field: danger text with a small alert icon.
- *  Reserved height, so the page does not jump when it appears. */
+/** A line of feedback under a field: a plain sentence with a small alert icon
+ *  (so it does not depend on colour). Reserved height, so the page does not jump. */
 function Problem({ children }: { children: string | null }) {
   return (
-    <p role="status" aria-live="polite" className="mt-1.5 flex min-h-5 items-start gap-1.5 text-caption text-danger">
+    <p role="status" aria-live="polite" className="mt-2 flex min-h-5 items-start gap-1.5 text-sm text-fg">
       {children && (
         <>
-          <CircleAlert size={14} strokeWidth={1.75} aria-hidden="true" className="mt-px shrink-0" />
+          <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0" />
           {children}
         </>
       )}
     </p>
   );
+}
+
+/** The picker's "Paste a link" sends people here with `?link=`. Reading the
+ *  query is the one thing on this page that has to wait for the browser, so it
+ *  is its own little component inside a Suspense boundary: the rest of the page
+ *  stays static. It hands the link over once. */
+function LinkFromUrl({ onLink }: { onLink: (link: string) => void }) {
+  const link = useSearchParams().get("link");
+  const done = useRef(false);
+  useEffect(() => {
+    if (link && !done.current) {
+      done.current = true;
+      onLink(link);
+    }
+  }, [link, onLink]);
+  return null;
 }
 
 export function Playlists() {
@@ -56,11 +76,11 @@ export function Playlists() {
     }
   }
 
-  async function add() {
+  async function add(text = url) {
     setError(null);
     setBusy(true);
     try {
-      const { tracks, name } = await tracksFromLink(url);
+      const { tracks, name } = await tracksFromLink(text);
       const room = TRACKS_MAX - draft.length;
       if (room <= 0) throw new Error(`${TRACKS_MAX} tracks is the limit.`);
       if (tracks.length > room) {
@@ -127,51 +147,59 @@ export function Playlists() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader
+    <div className="min-h-dvh">
+      <TopBar
         links={[
           { href: "/global", label: "Global" },
           { href: "/curated", label: "Curated" },
         ]}
       />
+      <Suspense fallback={null}>
+        <LinkFromUrl
+          onLink={(link) => {
+            setUrl(link);
+            void add(link);
+          }}
+        />
+      </Suspense>
 
-      <main id="main" className={`${pageFrame("form")} flex-1 py-6 sm:py-8`}>
-        <h1 className="text-title text-ink-1">Playlists</h1>
-        <p className="mt-1 text-body-sm text-ink-2">YouTube or Spotify links · get a code · send it on</p>
+      <main id="main" className="frame pb-16 pt-4">
+        <h1 className="display text-balance text-page">Playlists</h1>
+        <p className="mt-2 max-w-[60ch] text-fg-2">Paste YouTube or Spotify links, get a code, send it on. No sign-up.</p>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[420px_minmax(0,1fr)] lg:gap-12">
+        <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
           {/* New playlist */}
-          <section aria-labelledby="new-h">
+          <section aria-labelledby="new-h" className="min-w-0">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 id="new-h" className="text-heading text-ink-1">
+              <h2 id="new-h" className="display text-card-name">
                 New playlist
               </h2>
               {draft.length > 0 && (
-                <span className="num text-caption text-ink-3">
+                <span className="display text-time text-fg-3">
                   {draft.length} / {TRACKS_MAX}
                 </span>
               )}
             </div>
 
             {created && (
-              <div className="mt-3 rounded-card border border-hairline bg-surface p-3 shadow-1">
-                <p className="flex items-center gap-1.5 text-label text-secondary-strong">
-                  <Check size={14} strokeWidth={2} aria-hidden="true" />
+              <div className="card mt-3 p-4">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-accent">
+                  <Check size={16} strokeWidth={2.5} aria-hidden="true" />
                   Saved
                 </p>
-                <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="num text-code tracking-[0.08em] text-ink-1">{created.code}</span>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <span className="display text-2xl tracking-[0.08em]">{created.code}</span>
                   <span className="flex shrink-0 items-center gap-1">
-                    <button type="button" onClick={() => void copy(created.code)} className="btn btn-secondary btn-sm">
-                      <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                    <Pill variant="outline" onClick={() => void copy(created.code)}>
+                      <Copy size={16} strokeWidth={2} aria-hidden="true" />
                       {copied === created.code ? "Copied" : "Copy"}
-                    </button>
-                    <Link href={`/p/${created.code}`} className="btn btn-ghost btn-sm">
+                    </Pill>
+                    <PillLink href={`/p/${created.code}`} variant="solid">
                       Open
-                    </Link>
+                    </PillLink>
                   </span>
                 </div>
-                <p className="mt-2 text-caption text-ink-3">
+                <p className="mt-3 text-xs text-fg-3">
                   Anyone with the code can listen{created.listed ? ", and it's listed in Global" : ""}. Editing rights live in this browser only — clear your
                   site data and they are gone for good, because there is no account to recover them from.
                 </p>
@@ -181,7 +209,7 @@ export function Playlists() {
             <div className="mt-3 flex gap-2">
               <input
                 id="paste-link"
-                className="field"
+                className="input"
                 aria-label="YouTube or Spotify link"
                 placeholder="Paste a YouTube or Spotify link"
                 value={url}
@@ -193,60 +221,47 @@ export function Playlists() {
                   }
                 }}
               />
-              <button
-                type="button"
-                onClick={() => void add()}
-                disabled={busy || !url}
-                aria-busy={busy}
-                className="btn btn-secondary shrink-0"
-              >
+              <Pill variant="outline" onClick={() => void add()} disabled={busy || !url} aria-busy={busy} className="shrink-0">
                 Add
-              </button>
+              </Pill>
             </div>
             <Problem>{error}</Problem>
 
             {draft.length > 0 && (
               <>
-                <ol className="mt-1 border-b border-hairline">
+                <ol className="mt-1">
                   {draft.map((t, i) => (
-                    <li key={`${t.v}-${i}`} className="flex items-center gap-3 border-t border-hairline py-1.5">
-                      <span className="num w-6 shrink-0 text-right text-caption text-ink-3">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
+                    <li key={`${t.v}-${i}`} className="flex items-center gap-3 border-t-2 border-line-soft py-1.5">
+                      <span className="display w-6 shrink-0 text-right text-time text-fg-3">{String(i + 1).padStart(2, "0")}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body-sm font-medium text-ink-1">{t.t}</span>
-                        <span className="block truncate text-caption text-ink-2">{t.a}</span>
+                        <span className="block truncate text-sm font-medium text-fg">{t.t}</span>
+                        <span className="block truncate text-xs text-fg-3">{t.a}</span>
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setDraft((d) => d.filter((_, j) => j !== i))}
-                        aria-label={`Remove ${t.t}`}
-                        className="btn btn-ghost btn-sm btn-icon shrink-0"
-                      >
-                        <X size={16} strokeWidth={1.75} aria-hidden="true" />
-                      </button>
+                      <IconButton label={`Remove ${t.t}`} onClick={() => setDraft((d) => d.filter((_, j) => j !== i))}>
+                        <X size={18} strokeWidth={2} aria-hidden="true" />
+                      </IconButton>
                     </li>
                   ))}
                 </ol>
 
                 <div className="mt-4 flex gap-2">
                   <input
-                    className="field"
+                    className="input"
                     aria-label="Playlist name"
                     placeholder="Name it"
                     maxLength={TITLE_MAX}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                   />
-                  <button
-                    type="button"
+                  <Pill
+                    variant="solid"
                     onClick={() => void create()}
                     disabled={busy || !title.trim() || draft.length === 0}
                     aria-busy={busy}
-                    className="btn btn-primary shrink-0"
+                    className="shrink-0"
                   >
                     Create
-                  </button>
+                  </Pill>
                 </div>
                 <Switch
                   checked={listed}
@@ -258,83 +273,61 @@ export function Playlists() {
             )}
           </section>
 
-          {/* Yours, and the slim code row */}
-          <section aria-labelledby="yours-h">
+          {/* Yours, and the code row */}
+          <section aria-labelledby="yours-h" className="min-w-0">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 id="yours-h" className="text-heading text-ink-1">
+              <h2 id="yours-h" className="display text-card-name">
                 Yours
               </h2>
-              {hydrated && mine.length > 0 && <span className="num text-caption text-ink-3">{mine.length}</span>}
+              {hydrated && mine.length > 0 && <span className="display text-time text-fg-3">{mine.length}</span>}
             </div>
 
             {hydrated &&
               (mine.length > 0 ? (
-                <ul className="mt-3 border-b border-hairline">
+                <ul className="mt-3 grid gap-3">
                   {mine.map((p) => (
-                    <li key={p.code} className="flex items-center border-t border-hairline">
-                      <Link
-                        href={`/p/${p.code}`}
-                        className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 px-2 py-2 transition-colors hover:bg-well"
-                      >
-                        <span className="min-w-0">
-                          <span className="block truncate text-body-sm font-medium text-ink-1">{p.title}</span>
-                          <span className="num block text-caption text-ink-3">{p.code}</span>
-                        </span>
-                        <span className="flex shrink-0 items-center gap-2">
-                          {p.listed === true && (
-                            <span className="badge badge-green">
-                              <Globe size={12} strokeWidth={1.75} aria-hidden="true" />
-                              Public
-                            </span>
-                          )}
-                          {p.listed === false && (
-                            <span className="badge">
-                              <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
-                              Private
-                            </span>
-                          )}
-                          {typeof p.tracks === "number" && <span className="badge num">{p.tracks} tracks</span>}
+                    <li key={p.code} className="card flex items-center gap-1 pr-1.5">
+                      <Link href={`/p/${p.code}`} className="min-w-0 flex-1 rounded-md px-4 py-3 hover:bg-line-soft">
+                        <span className="display line-clamp-2 block text-card-name">{p.title}</span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-fg-3">
+                          <span className="display text-time tracking-[0.06em]">{p.code}</span>
+                          {typeof p.tracks === "number" && <span>{songCount(p.tracks)}</span>}
+                          {p.listed === true && <span>Public</span>}
+                          {p.listed === false && <span>Private</span>}
                         </span>
                       </Link>
-                      <button
-                        type="button"
-                        onClick={() => void copy(p.code)}
-                        aria-label={`Copy code ${p.code}`}
-                        className="btn btn-ghost btn-sm btn-icon shrink-0"
-                      >
+                      <IconButton label={`Copy code ${p.code}`} onClick={() => void copy(p.code)}>
                         {copied === p.code ? (
-                          <Check size={16} strokeWidth={2} aria-hidden="true" className="text-secondary-strong" />
+                          <Check size={18} strokeWidth={2.5} aria-hidden="true" className="text-accent" />
                         ) : (
-                          <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
+                          <Copy size={18} strokeWidth={2} aria-hidden="true" />
                         )}
-                      </button>
+                      </IconButton>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <EmptyState
-                  action={
-                    <button
-                      type="button"
-                      onClick={() => document.getElementById("paste-link")?.focus()}
-                      className="btn btn-secondary"
-                    >
-                      Paste a link
-                    </button>
-                  }
-                >
-                  Playlists you make or import show up here.
-                </EmptyState>
+                <div className="mt-3">
+                  <EmptyState
+                    action={
+                      <Pill variant="outline" onClick={() => document.getElementById("paste-link")?.focus()}>
+                        Paste a link
+                      </Pill>
+                    }
+                  >
+                    Playlists you make or import show up here.
+                  </EmptyState>
+                </div>
               ))}
 
-            <div className="mt-6">
-              <label htmlFor="code-in" className="text-label text-ink-2">
+            <div className="mt-8">
+              <label htmlFor="code-in" className="cap">
                 Have a code?
               </label>
-              <div className="mt-1.5 flex gap-2">
+              <div className="mt-2 flex gap-2">
                 <input
                   id="code-in"
-                  className="field num uppercase tracking-[0.1em]"
+                  className="input uppercase tracking-[0.1em]"
                   placeholder="ABCDE12345"
                   maxLength={10}
                   value={code}
@@ -346,27 +339,19 @@ export function Playlists() {
                     }
                   }}
                 />
-                <button
-                  type="button"
-                  onClick={() => void importCode()}
-                  disabled={busy || !code}
-                  aria-busy={busy}
-                  className="btn btn-secondary shrink-0"
-                >
+                <Pill variant="outline" onClick={() => void importCode()} disabled={busy || !code} aria-busy={busy} className="shrink-0">
                   Import
-                </button>
+                </Pill>
               </div>
               <Problem>{codeError}</Problem>
             </div>
           </section>
         </div>
-      </main>
 
-      <SiteFooter>
-        <span className="text-caption text-ink-3">
+        <p className="mt-10 max-w-[60ch] text-xs text-fg-3">
           Unlisted unless you switch on Show in Global. Otherwise a playlist exists only at its code.
-        </span>
-      </SiteFooter>
+        </p>
+      </main>
     </div>
   );
 }

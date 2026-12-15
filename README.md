@@ -1,19 +1,28 @@
 # Lokey
 
-Two rooms, two players, one of them audible.
+Two players, one of them audible, in the look of naux.party: near-black, one
+lime accent, huge condensed caps, big rounded cards, and a bar strip as the
+timeline.
 
-- **`/`** — Lokey. One rotation of chill R&B, led by DJ sessions and
-  sets: Noise Complaints' *A Late Night R&B Experience*, The Lot Radio, Boiler
-  Room, Soulection, NTS. No tabs, no tracklist, no options — a place, not an app.
+- **`/`** — "What are we playing?": the rooms, each with its own covers, and a
+  preview of the highlighted one (its first songs, with where each comes in).
+  Play goes to the room.
+- **`/room/slow-rnb`** — the set: one rotation of slow R&B, led by DJ sessions
+  and sets (Noise Complaints' *A Late Night R&B Experience*, The Lot Radio, Boiler
+  Room, Soulection, NTS). The song's name in huge caps, the bar strip, three
+  buttons, the setlist, and the two YouTube tiles.
+- **`/p/<code>`** — the same screen for any playlist.
 - **`/forecast`** — pick the weather, it gets scored in lofi: Downpour, Golden
   Hour, Fog, Small Hours.
 - **`/curated`** — rooms put together by hand.
 - **`/playlists`** — paste YouTube or Spotify song links, get a 10-character
   share code, send it on. No sign-up, no accounts. Unlisted unless you tick
-  *Show in Global*.
+  *Show in Global*. `?link=` pre-fills the first link (the picker's "Paste a
+  link" sends people here).
 - **`/global`** — playlists people chose to list. Opt-in per playlist, noindex.
 - **`GET /api/peak?v=<id>`** — auto-pick: a song's most-replayed moment as
-  `{start, end}` seconds, or `{none: true}`. See [Auto-pick](#auto-pick).
+  `{start, end}` seconds, or `{none: true}`, and beside it `heat`, the replay
+  curve the strip draws. See [Auto-pick](#auto-pick).
 
 Audio comes from the YouTube IFrame API. **Every player is visible on purpose
 and must stay that way** — there are two, see "Two decks" and the compliance
@@ -24,8 +33,8 @@ A sample build by [Scene](https://scenestudio.corsw.com).
 ## Stack
 
 - Next.js 16 (App Router) + React 19, TypeScript strict
-- Tailwind CSS v4, semantic tokens only
-- Geist Sans / Geist Mono
+- Tailwind CSS v4, tokens only (no raw hex outside the token file)
+- Anton (display) and Inter, through `next/font/google`
 - lucide-react for icons (named imports)
 - No player library, no motion library, no state library
 
@@ -34,31 +43,36 @@ A sample build by [Scene](https://scenestudio.corsw.com).
 ```bash
 pnpm install
 pnpm dev
-pnpm test        # node:test — time formatting, index wrapping, title/artist rules, hook cues
+pnpm test        # node:test — time formatting, hook cues, auto-pick, the bar strip's maths, the picker's rooms
 pnpm typecheck && pnpm lint && pnpm build
 ```
 
 ## Design
 
-[`DESIGN.md`](DESIGN.md) is the design system ("Setlist" v2: Night and Day,
-Cue Amber for actions, Pitch Green for playback state and data, compact rows,
-groove lines, the hook strip). Its section 11 tokens are the
-ones `app/globals.css` uses, byte for byte. After any colour change:
+[`DESIGN.md`](DESIGN.md) is the design system: the NAUX values (ink `#070707`,
+lime `#C8FF00`, Anton and Inter, 2px edges at 16% white, radii 12 / 16 / 20,
+glow only on the selected card and the playhead), the token table and the kit
+(`frame`, `display`, `card`, `pill`, `input`, `toggle`; `Pill`, `TopBar`,
+`HookSwitch`). Dark only. The table in that file and the tokens in
+`app/globals.css` must match, and every contrast pair is checked:
 
 ```bash
-python3 scripts/check-contrast.py   # contrast, accent saturation, doc/CSS parity
+python3 scripts/check-contrast.py   # contrast, the 50% floor of --text-3, doc/CSS parity, no raw hex in code
 ```
 
 Only `/forecast` keeps footage (it is the product there). Everywhere else the
-page is the plain canvas, and the player is the only picture.
+page is the plain ink, and the players and the covers are the only pictures.
 
 ## How it fits together
 
-`lib/useQueue.ts` holds everything both pages share — queue position, keyboard,
-and recovery when YouTube refuses a video. The two layouts have genuinely
-diverged, so they are separate components rather than one with a `variant` prop;
-`components/Transport.tsx` and `components/Art.tsx` carry the markup they
-actually have in common.
+`lib/useQueue.ts` holds everything the set and Forecast share — queue position,
+keyboard, Media Session, auto-picked hooks, the replay heat of the current song
+(`heat`) and Play full (`playFull`, `setPlayFull`: the current song without the
+end of its hook, for this play only, nothing stored). `components/SetScreen.tsx`
+is the set (the built-in room and every playlist); `components/PickScreen.tsx`
+is the picker; `lib/heat.ts`, `lib/rooms.ts`, `lib/setlist.ts` and
+`lib/playFull.ts` are the pure parts, all unit-tested. `components/Transport.tsx`
+carries Forecast's seek bar and buttons.
 
 Backdrops (Forecast only) are **hotlinked from Pixabay, not vendored** — the bytes come off
 their CDN instead of our bandwidth. That makes them a thing that can vanish, so
@@ -66,11 +80,12 @@ their CDN instead of our bandwidth. That makes them a thing that can vanish, so
 list, a dead url, or `prefers-reduced-motion: reduce` all just mean no video,
 never a broken page. Provenance and licence: [`lib/BACKDROPS.md`](lib/BACKDROPS.md).
 
-Track covers (the dock, the queue) and the stage's ambient wash are the video's
-own thumbnail, **hotlinked from `i.ytimg.com`, never stored** (the same place
-the Media Session artwork already comes from). They are plain `<img>`s with an
-empty `alt`; a failed load shows the canvas, nothing else. The wash is a still,
-blurred copy sitting *behind* the player, never over it.
+Covers (the picker's cards, the current setlist row) and the faded wash behind
+the set's title are the video's own thumbnail, **hotlinked from `i.ytimg.com`,
+never stored** (the same place the Media Session artwork already comes from).
+They are plain `<img>`s with an empty `alt`; a failed load shows the card's
+fill, nothing else. The wash is blurred and sits *behind* everything, never over
+a player.
 
 ## Adding a track
 
@@ -125,9 +140,13 @@ songs. The curated rooms and the main rotation carry no cues and are untouched.
   end as `m:ss` (or plain seconds), "Set start to now" / "Set end to now" on the
   track that is loaded in the player, a Clear button. Nothing invalid reaches the
   list or the API.
-- **Hand-set on purpose.** No replay-heatmap scraping and no audio analysis:
-  a person picks the moment, so a cue is a decision, not a guess. Whether to
-  scrape for suggestions later is a separate call, not made here.
+- **Hand-set wins.** A person's cue is a decision; auto-pick only fills in
+  songs that have none (see [Auto-pick](#auto-pick)).
+- **Play full.** The set's third button lets the current song run to its
+  natural end: it drops the end of that song's effective cue (the start stays,
+  so a playing song is not restarted) and resets when the track changes. In
+  single mode (iPhone, iPad) the engine hands the end to YouTube at load time,
+  so lifting it reloads at the playhead (`lib/playFull.ts`, `resumeAt`).
 - **The 30-day clock does not apply to cue numbers.** They are ours, not API
   data. The video id and title they sit beside still follow the clock below.
 
@@ -177,15 +196,15 @@ React, with the player factory and the clock injected, so
   one deck, one tile, no preload, hard cuts, and the hook's end handed to YouTube
   as `endSeconds`, which is the behaviour before crossfade existed.
 - **Both decks stay visible.** This is the one thing NAUX does differently (its
-  bundle suggests the player is hidden). The live deck is the stage, contain-fitted
-  and never cropped. The idle deck is an "Up next" tile, always at least 200 wide
-  and 200 tall: in the queue rail's reserved top slot from `xl` (300 wide), in its
-  own row from `lg`, after the dock on a phone. Nothing is drawn over either one
-  except the live deck's decorative wave (the accepted risk below), controls on.
-  Both decks are direct children of `<main>` in `components/PlayerShell.tsx`,
-  always deck 0 then deck 1. When they swap, only classes change (grid area,
-  width, which one holds the wave): an iframe is never moved in the DOM, because
-  that reloads it.
+  bundle suggests the player is hidden). Both are tiles in the right
+  column of the set (31% wide, an "On air" tile with an accent edge over an "Up
+  next" tile), stacked under the buttons on a phone, each always at least 200
+  wide and 200 tall. Nothing is drawn over either one, controls on. On iPhone and
+  iPad there is one tile.
+  Both decks are rendered by `components/SetScreen.tsx` in one container, always
+  deck 0 then deck 1. When they swap, only classes change (the grid row they sit
+  in, the accent edge): an iframe is never moved in the DOM, because that
+  reloads it.
 - **Accepted, unverified risk.** Two players audible at once (for up to 1.5 s)
   and a muted preload player have **not** been checked against the YouTube
   Developer Policies or Required Minimum Functionality. The owner accepted that
@@ -208,25 +227,20 @@ three separate YouTube rules, so v0.0.4 fixed it. Do not undo any of this:
 - **Required Minimum Functionality** sets a **200×200 minimum viewport**, forbids
   autoplay unless >50% of the player is visible, and forbids drawing overlays in
   front of it — which is why `components/YouTubePlayer.tsx` sits at `z-110`,
-  above every layer in the design system (a toast, a sheet, a scrim), and why
-  the header and dock around it are solid bars, not overlays. The player is
-  fitted by *contain*, never cropped, so YouTube's own controls stay visible.
+  above every layer (a toast, a sheet, a scrim), and why the set puts its text
+  and buttons beside and below the tiles, never on them. The player keeps its
+  16:9 box (with a 200px floor), never cropped, so YouTube's own controls stay
+  visible.
 - Player controls stay enabled. Stripping them is modifying player
   functionality beyond the documented API.
 
-**Accepted risk: the centre wave (owner, 2026-12-14).** From the `lg`
-breakpoint the home page and playlist pages draw a thin animated wave
-(`components/Wave.tsx`) over the middle band of the player. That is an overlay
-in front of the embedded player, which the RMF prohibits. The owner accepted the
-risk for this hobby project, as with the planned crossfade and replay-heatmap
-reading. It is **decorative**: the iframe is cross-origin, so the page cannot
-read the song's audio, and the wave is driven only by play/pause and a
-per-track seed. Mitigations: it stays in the middle band (the top 15% and
-bottom 22% of the video, where YouTube draws its title bar and controls, stay
-clear), takes no pointer events, runs at 30fps, and stops when paused, hidden
-or under reduced motion. Below `lg` it is not over the video at all (its own
-strip beneath). To remove the exposure, give `Wave` in
-`components/PlayerShell.tsx` its strip classes at every size. See DESIGN.md §8.
+**The wave is gone (2026-12-14).** Earlier builds drew a decorative wave over the
+middle band of the live player, an overlay the RMF prohibits, accepted by the
+owner for this hobby project. The NAUX-style UI removed it: nothing is drawn
+over either player any more, so that risk no longer applies to the UI. The
+other accepted risks (overlapping playback in the two decks, reading the replay
+graph from the watch page, the hobby-project status) stand and are documented
+here and under "Auto-pick".
 
 **Background playback (screen off) is not possible here and is not a bug.** It
 is a YouTube Premium feature confined to YouTube's own apps; III.I.9 prohibits
@@ -308,12 +322,25 @@ Finds a song's "most replayed" moment and turns it into a hook window
   auto-cut.
 - **Hand-set cues always win.** Call `fetchAutoCue` only for a track that has no
   `start`/`end` of its own.
-- **Wiring.** `useQueue(tracks, { autoPick: true })`, passed by playlist pages
-  only (the home rotation and Forecast are long sets and never ask). With hooks
-  on it asks about the current track and the next two, once each, never for a
-  track with a hand-set cue, and feeds the player the list with those cues folded
-  in (`lib/autoCues.ts`). `useQueue` returns `cue: {start, end, auto} | null` for
-  the current track.
+- **Wiring.** `useQueue(tracks, { autoPick: true })`, passed by the set screen
+  (the built-in room and every playlist; sets over 15 minutes are never cut, so
+  the long sessions play whole and the singles get hooks). Forecast does not ask.
+  With hooks on it asks about the current track and the next two, once each,
+  never for a track with a hand-set cue, and feeds the player the list with those
+  cues folded in (`lib/autoCues.ts`). `useQueue` returns `cue: {start, end, auto}
+  | null` for the current track.
+- **The heat.** The same response carries `heat`: up to 100 numbers 0 to 1, two
+  decimals, the replay curve (`lib/peak.ts`, `heatOf`). The set's bar strip draws
+  it (`lib/heat.ts`: `toBars` resamples to 88 bars and scales by the tallest bar
+  after the first 5%, because the start is inflated). A curve with no hook still
+  answers `{none: true, heat}`; a song over 15 minutes, a live page or a page
+  with no heatmap answers with no `heat`, and the strip then draws a quiet
+  decorative pattern from the video id (`seededBars`, aria-hidden, says nothing
+  about the song). The heat is cached with the cue in `lokey:peak:<id>`, same key
+  and expiry (an entry written before heat existed is still good, it just has no
+  bars), and `useQueue` exposes it as `heat` for the current track. It is fetched
+  whenever the page opted in, hooks on or off, and for hand-set songs too (their
+  cue wins the window, the bars still draw).
 - **The 3 s rule.** An answer for an upcoming track is used at once, so the next
   deck is re-parked at its hook. An answer for the track that is playing is used
   only if the playhead is still under 3 s (a clean restart at the hook, like a

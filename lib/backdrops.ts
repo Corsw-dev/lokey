@@ -79,9 +79,9 @@ export const BACKDROPS: Record<string, string[]> = {
 
 /** Brighter footage needs more floor under the type. */
 export const SCRIMS: Record<string, string> = {
-  "golden-hour": "from-canvas/65 via-canvas/50 to-canvas/85",
+  "golden-hour": "from-ink/65 via-ink/50 to-ink/85",
   // grey-white fog is the brightest thing on the site
-  fog: "from-canvas/60 via-canvas/45 to-canvas/85",
+  fog: "from-ink/60 via-ink/45 to-ink/85",
 };
 
 /** The clip for a given position in the queue, plus the next one as its

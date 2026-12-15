@@ -70,98 +70,6 @@
   --shadow-playhead: var(--playhead-glow);
 }
 
-/* LEGACY:START
-   Aliases that keep the pages not yet moved to the new look readable (dark and
-   lime instead of the old zinc and amber). Nothing new may use these names.
-   Task 4.9 deletes this block together with the components that need it. */
-:root {
-  --canvas: var(--ink);
-  --surface: var(--card);
-  --overlay: var(--card);
-  --well: var(--card);
-  --hairline: var(--line);
-  --control: var(--line);
-  --ink-1: var(--text);
-  --ink-2: var(--text-2);
-  --ink-3: var(--text-3);
-  --ink-disabled: rgba(255,255,255,.35);
-  --on-accent: var(--ink);
-  --accent-strong: var(--accent);
-  --secondary: var(--accent);
-  --on-secondary: var(--ink);
-  --secondary-strong: var(--accent);
-  --secondary-wash: var(--accent-wash);
-  --focus: var(--accent);
-  --danger: var(--text);
-  --scrim: rgba(7,7,7,.64);
-  --accent-edge: none;
-  --shadow-1: none;
-  --shadow-2: none;
-}
-
-@theme {
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  --text-display: clamp(2.25rem, 5vw, 3.5rem);
-  --text-display--line-height: 1.05;
-  --text-display--font-weight: 600;
-  --text-display--letter-spacing: -0.03em;
-  --text-title: 1.5rem;
-  --text-title--line-height: 1.2;
-  --text-title--font-weight: 600;
-  --text-title--letter-spacing: -0.02em;
-  --text-heading: 1rem;
-  --text-heading--line-height: 1.35;
-  --text-heading--font-weight: 600;
-  --text-heading--letter-spacing: -0.01em;
-  --text-body: 0.9375rem;
-  --text-body--line-height: 1.5;
-  --text-body-sm: 0.875rem;
-  --text-body-sm--line-height: 1.4;
-  --text-label: 0.8125rem;
-  --text-label--line-height: 1.25;
-  --text-label--font-weight: 500;
-  --text-caption: 0.75rem;
-  --text-caption--line-height: 1.35;
-  --text-caption--font-weight: 500;
-  --text-caption--letter-spacing: 0.01em;
-  --text-overline: 0.75rem;
-  --text-overline--line-height: 1.2;
-  --text-overline--font-weight: 600;
-  --text-overline--letter-spacing: 0.06em;
-  --text-code: 1.25rem;
-  --text-code--line-height: 1.2;
-
-  --radius-control: 8px;
-  --radius-card: 12px;
-  --radius-sheet: 20px;
-}
-
-@theme inline {
-  --color-canvas: var(--canvas);
-  --color-surface: var(--surface);
-  --color-overlay: var(--overlay);
-  --color-well: var(--well);
-  --color-hairline: var(--hairline);
-  --color-control: var(--control);
-  --color-ink-1: var(--ink-1);
-  --color-ink-2: var(--ink-2);
-  --color-ink-3: var(--ink-3);
-  --color-ink-disabled: var(--ink-disabled);
-  --color-on-accent: var(--on-accent);
-  --color-accent-strong: var(--accent-strong);
-  --color-secondary: var(--secondary);
-  --color-on-secondary: var(--on-secondary);
-  --color-secondary-strong: var(--secondary-strong);
-  --color-secondary-wash: var(--secondary-wash);
-  --color-focus: var(--focus);
-  --color-danger: var(--danger);
-  --color-scrim: var(--scrim);
-  --shadow-1: var(--shadow-1);
-  --shadow-2: var(--shadow-2);
-}
-/* LEGACY:END */
-
 /* ─── Base ────────────────────────────────────────────────────────────────── */
 /* No background on html: the body's propagates to the canvas, which is what
    lets Forecast's fixed backdrop (z-index -10) show above it. */
@@ -452,251 +360,17 @@ body {
 /* STREAM3:END */
 
 /* STREAM4:START */
-/* STREAM4:END */
-
-/* ─── Type ────────────────────────────────────────────────────────────────────
-   Geist for everything people read and tap, Geist 600 for page titles. Geist
-   Mono, tabular, for every timecode, duration, count, track number and code.
-   Geist only: Archivo, which carried the "Now playing" tag, is retired.       */
-@utility num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+/* Loading: a block that breathes once per 1.6s. The caller sets the radius. */
+.skeleton {
+  background: var(--line-soft);
+  animation: breathe 1.6s var(--ease-standard) infinite;
 }
-
-/* ─── Controls ────────────────────────────────────────────────────────────────
-   One amber primary per view. Secondary for everything else, ghost for
-   toolbars. 40px to the eye, 44px to the finger (the ::before pads the hit
-   area). 8px radius, flat, no glow. Pressed: scale 0.98 + 1px down.           */
-@utility btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--radius-control);
-  font-size: var(--text-label);
-  line-height: 1.25;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    transform 120ms var(--ease-standard),
-    background-color 120ms var(--ease-standard),
-    color 120ms var(--ease-standard),
-    border-color 120ms var(--ease-standard);
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -2px 0;
-  }
-  &:active:not(:disabled, [aria-disabled="true"]) {
-    transform: translateY(1px) scale(0.98);
-  }
-  &:disabled,
-  &[aria-disabled="true"] {
-    cursor: not-allowed;
-    color: var(--ink-disabled);
-  }
-  /* Loading: the label stays, a 2px bar breathes along the bottom edge. No spinner. */
-  &[aria-busy="true"] {
-    overflow: hidden;
-  }
-  &[aria-busy="true"]::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    background: currentColor;
-    opacity: 0.5;
-    animation: breathe 1.6s var(--ease-standard) infinite;
-  }
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
-@utility btn-primary {
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
-  box-shadow: var(--accent-edge);
-  &:hover:not(:disabled, [aria-disabled="true"]) {
-    background: color-mix(in oklab, var(--accent) 90%, var(--ink-1));
-  }
-  &:disabled,
-  &[aria-disabled="true"] {
-    background: var(--well);
-    color: var(--ink-disabled);
-    box-shadow: none;
-  }
-}
-@utility btn-secondary {
-  background: var(--surface);
-  color: var(--ink-1);
-  border: 1px solid var(--control);
-  &:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--well);
-  }
-  &:disabled,
-  &[aria-disabled="true"] {
-    border-color: var(--hairline);
-  }
-}
-@utility btn-ghost {
-  background: transparent;
-  color: var(--ink-1);
-  &:hover:not(:disabled, [aria-disabled="true"]) {
-    background: var(--well);
-  }
-}
-@utility btn-icon {
-  width: 40px;
-  padding: 0;
-}
-/* Small: 32px to the eye, still 44px to the finger. */
-@utility btn-sm {
-  min-height: 32px;
-  padding: 0 10px;
-  &::before {
-    inset: -6px 0;
-  }
-  &.btn-icon {
-    width: 32px;
-    padding: 0;
-  }
-}
-
-/* Text link in a header, footer or row: ink-2 until hovered. */
-@utility navlink {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  color: var(--ink-2);
-  font-size: var(--text-label);
-  line-height: 1.25;
-  font-weight: 500;
-  transition: color 120ms var(--ease-standard);
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -6px -4px;
-  }
-  &:hover {
-    color: var(--ink-1);
-  }
-}
-
-/* Field: 44px, well fill, 1px control edge, 8px radius, 16px text everywhere.
-   Focus is the global outline, nothing else. */
-@utility field {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--control);
-  border-radius: var(--radius-control);
-  background: var(--well);
-  color: var(--ink-1);
-  font-size: 1rem;
-  line-height: 1.5;
-  &::placeholder {
-    color: var(--ink-3);
-  }
-}
-
-/* Filter chip: small and precise, a pill. Selected = green wash + green text.
-   28px to the eye, 44px to the finger. */
-@utility chip {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--hairline);
-  border-radius: 9999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: var(--text-label);
-  line-height: 1.25;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background-color 120ms var(--ease-standard),
-    color 120ms var(--ease-standard);
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -8px -2px;
-  }
-  &:hover {
-    color: var(--ink-1);
-  }
-  &[aria-pressed="true"] {
-    background: var(--secondary-wash);
-    border-color: var(--secondary-strong);
-    color: var(--secondary-strong);
-  }
-}
-
-/* Badge: a label, not a control. 22px, pill, caption type. Neutral outline by
-   default; green wash for playback state and public lists; dashed for "gone". */
-@utility badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 8px;
-  border: 1px solid var(--hairline);
-  border-radius: 9999px;
-  color: var(--ink-2);
-  font-size: var(--text-caption);
-  line-height: 1;
-  font-weight: 500;
-  white-space: nowrap;
-}
-@utility badge-green {
-  border-color: transparent;
-  background: var(--secondary-wash);
-  color: var(--secondary-strong);
-}
-@utility badge-dashed {
-  border-style: dashed;
-  border-color: var(--control);
-}
-
-/* ─── Now playing ─────────────────────────────────────────────────────────────
-   Three-bar EQ glyph. It moves only while something plays; at rest, and under
-   reduced motion, the bars hold a fixed shape.                                */
-.eq {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  width: 12px;
-  height: 12px;
-  flex: none;
-}
-.eq > i {
-  display: block;
-  width: 3px;
-  height: 100%;
-  border-radius: 1px;
-  background: currentColor;
-  transform-origin: bottom;
-}
-.eq > i:nth-child(1) { transform: scaleY(0.55); }
-.eq > i:nth-child(2) { transform: scaleY(1); }
-.eq > i:nth-child(3) { transform: scaleY(0.75); }
-.eq[data-on="true"] > i {
-  animation: eq-bar 900ms var(--ease-standard) infinite alternate;
-}
-.eq[data-on="true"] > i:nth-child(2) { animation-duration: 700ms; animation-delay: -250ms; }
-.eq[data-on="true"] > i:nth-child(3) { animation-duration: 1100ms; animation-delay: -500ms; }
-
-/* The seek bar is a native range input: the drawn track and its fill sit under
-   it in Transport.tsx, the input supplies the 44px hit area and the thumb. */
+/* Forecast's seek bar: a drawn track sits under the range input (Transport.tsx),
+   the input supplies the 44px hit area and the thumb. */
 input[type="range"].seek {
   -webkit-appearance: none;
   appearance: none;
@@ -722,78 +396,35 @@ input[type="range"].seek {
   margin-top: 15px;
   border: 0;
   border-radius: 9999px;
-  background: var(--ink-1);
+  background: var(--text);
 }
 .seek::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border: 0;
   border-radius: 9999px;
-  background: var(--ink-1);
+  background: var(--text);
 }
 .seek:focus-visible {
   outline: none;
 }
 .seek:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 .seek:focus-visible::-moz-range-thumb {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 .seek:disabled {
   cursor: not-allowed;
 }
-.seek:disabled::-webkit-slider-thumb {
-  background: var(--ink-disabled);
-}
-.seek:disabled::-moz-range-thumb {
-  background: var(--ink-disabled);
-}
 
-/* ─── Loading ─────────────────────────────────────────────────────────────────
-   Skeletons match the final layout and breathe once per 1.6s. */
-.skeleton {
-  background: var(--hairline);
-  border-radius: var(--radius-control);
-  animation: breathe 1.6s var(--ease-standard) infinite;
-}
-
-/* ─── Motion ──────────────────────────────────────────────────────────────────
-   120ms press/hover, 200ms small enters, 320ms page-level. The only perpetual
-   loops are the EQ glyph and the centre wave while playing, and the loading
-   bar while busy.                                                             */
-@keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes breathe {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-@keyframes eq-bar {
-  from { transform: scaleY(0.3); }
-  to { transform: scaleY(1); }
-}
-.rise {
-  animation: rise 320ms var(--ease-out) both;
-}
-
+/* Forecast's footage is off under reduced motion; the gradient base stays. */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-  }
   .bg-video { display: none; }
 }
-
-/* Reduced motion: the wave over the video is off altogether, not a still line.
-   (Below lg it is a strip with nothing under it, and keeps a calm resting line.) */
-@media (prefers-reduced-motion: reduce) and (min-width: 1024px) {
-  [data-wave] { opacity: 0 !important; }
-}
+/* STREAM4:END */
 
 /* ─── Scenery (Forecast only) ─────────────────────────────────────────────────
    The weather footage is the product on /forecast, so it keeps a gradient base
