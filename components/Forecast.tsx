@@ -1,24 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { FORECAST } from "@/lib/forecast";
 import { BACKDROPS, SCRIMS, backdropFor } from "@/lib/backdrops";
 import { useQueue } from "@/lib/useQueue";
 import { useIdle } from "@/lib/useIdle";
-import { displayArtist, displayTitle } from "@/lib/player";
+import { displayArtist, displayTitle, fmt } from "@/lib/player";
 import { Backdrop } from "./Backdrop";
-import { Mark } from "./Mark";
-import { YouTubePlayer } from "./YouTubePlayer";
+import { Decks } from "./Decks";
+import { Pill } from "./Pill";
+import { TopBar } from "./TopBar";
 import { Seek, Controls } from "./Transport";
 
-const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
-
+/** Forecast: pick the weather, it gets scored in lofi. Its scenery (the
+ *  gradients and the footage) is the one place Lokey has colour besides the
+ *  accent, and it keeps its own layout: only the header and the buttons are the
+ *  new kit (`TopBar`, `Pill`, `Decks` with its accent edge). */
 export function Forecast() {
   const [roomIndex, setRoomIndex] = useState(0);
   const room = FORECAST[roomIndex];
 
-  const { hostRef, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
+  const { decks, ready, playing, elapsed, duration, index, track, notice, skip, toggle, seek } =
     useQueue(room.tracks);
 
   // Chrome gets out of the way once it's playing and you've stopped touching
@@ -30,85 +32,74 @@ export function Forecast() {
   const chrome = `transition-opacity duration-1000 ${hidden ? "pointer-events-none opacity-0" : "opacity-100"}`;
 
   return (
-    <>
+    <div className="text-fg">
       <Backdrop
         id={room.id}
         sources={backdropFor(BACKDROPS[room.id] ?? [], index)}
-        scrim={SCRIMS[room.id] ?? "from-black/40 via-transparent to-black/75"}
+        scrim={SCRIMS[room.id] ?? "from-ink/40 via-transparent to-ink/75"}
       />
 
-      <div className="relative mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-6 py-6 sm:px-10">
-        <header className={`${label} ${chrome} flex items-center justify-between gap-4 text-ink-muted`}>
-          <span className="flex items-center gap-2 text-ink">
-            <Mark className="size-3.5" />
-            Forecast
-          </span>
-          <Link href="/" className="transition-colors hover:text-ink">
-            ← Lokey
-          </Link>
-        </header>
-
-        <div className="flex flex-1 flex-col justify-center py-10">
-          <h1
-            className={`${chrome} mb-5 text-center font-serif text-[clamp(2rem,7vw,4rem)] italic leading-[0.9] tracking-[-0.02em] text-ink/80 [text-shadow:0_2px_50px_rgba(0,0,0,0.6)]`}
-          >
-            {room.name}
-          </h1>
-
-          <YouTubePlayer hostRef={hostRef} />
-
-          <div className={`${chrome} mt-6`}>
-            {/* Weather as plain words. Pills would shout; this is the quiet page. */}
-            <div className={`${label} flex flex-wrap justify-center gap-x-7 gap-y-2`}>
-              {FORECAST.map((r, i) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => setRoomIndex(i)}
-                  aria-pressed={i === roomIndex}
-                  className={`py-1 transition-colors ${
-                    i === roomIndex ? "text-ink" : "text-ink-faint hover:text-ink-muted"
-                  }`}
-                >
-                  {r.name}
-                </button>
-              ))}
-            </div>
-
-            <p className="mt-7 truncate text-center text-[15px] leading-tight text-ink-muted">
-              {displayTitle(track)}
-            </p>
-            <p className={`${label} mt-1.5 truncate text-center text-ink-faint`}>
-              {displayArtist(track)}
-            </p>
-
-            <div className="mt-5">
-              <Seek id="seek-forecast" elapsed={elapsed} duration={duration} onSeek={seek} />
-            </div>
-
-            <div className="mt-3 flex justify-center">
-              <Controls
-                playing={playing}
-                ready={ready}
-                onPrev={() => skip(-1)}
-                onNext={() => skip(1)}
-                onToggle={toggle}
-              />
-            </div>
-          </div>
+      <div className="flex min-h-dvh flex-col">
+        <div className={chrome}>
+          <TopBar links={[{ href: "/", label: "Rooms" }]} />
         </div>
 
-        <p role="status" aria-live="polite" className="mt-2 min-h-4 text-center text-xs text-ink-faint">
+        <main id="main" className="frame flex flex-1 flex-col justify-center py-6">
+          <div className="mx-auto w-full max-w-2xl">
+            <div className={`${chrome} mb-4`}>
+              <p className="kicker">Forecast</p>
+              <h1 className="display mt-2 text-set">{room.name}</h1>
+            </div>
+
+            <Decks decks={decks} />
+
+            <div className={`${chrome} mt-6`}>
+              <div role="group" aria-label="Weather" className="flex flex-wrap gap-2">
+                {FORECAST.map((r, i) => (
+                  <Pill key={r.id} variant="outline" aria-pressed={i === roomIndex} onClick={() => setRoomIndex(i)}>
+                    {r.name}
+                  </Pill>
+                ))}
+              </div>
+
+              <div className="mt-5 flex items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="display truncate text-card-name">{displayTitle(track)}</p>
+                  <p className="truncate text-sm text-fg-2">{displayArtist(track)}</p>
+                </div>
+                <span className="display shrink-0 text-time text-fg-2">
+                  {fmt(elapsed)} / {duration ? fmt(duration) : "–:––"}
+                </span>
+              </div>
+
+              <div className="mt-2">
+                <Seek id="seek-forecast" elapsed={elapsed} duration={duration} onSeek={seek} />
+              </div>
+
+              <div className="mt-1 flex justify-center">
+                <Controls
+                  playing={playing}
+                  ready={ready}
+                  onPrev={() => skip(-1)}
+                  onNext={() => skip(1)}
+                  onToggle={toggle}
+                />
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <p role="status" aria-live="polite" className="min-h-5 text-center text-sm text-fg-2">
           {notice}
         </p>
 
-        <footer className={`${label} ${chrome} mt-3 flex items-center justify-between gap-4 text-ink-faint`}>
+        <footer className={`${chrome} frame flex min-h-12 items-center justify-between gap-4 text-sm text-fg-2`}>
           <span>{room.tagline}</span>
-          <a href="https://scenestudio.corsw.in" className="transition-colors hover:text-ink">
+          <a href="https://scenestudio.corsw.com" className="inline-flex min-h-11 items-center hover:text-fg">
             Scene
           </a>
         </footer>
       </div>
-    </>
+    </div>
   );
 }

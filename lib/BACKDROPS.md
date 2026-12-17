@@ -108,7 +108,7 @@ logos, no readable signage, no recognisable faces — so this clause does not bi
 ## Adding or replacing one
 
 ```bash
-curl -sIL -H "Referer: https://lokey.corsw.in/" "<CDN_URL>" \
+curl -sIL -H "Referer: https://lokey.corsw.com/" "<CDN_URL>" \
   | grep -iE '^(HTTP/|content-type|content-length)'
 ```
 

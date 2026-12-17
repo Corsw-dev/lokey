@@ -34,8 +34,9 @@ export async function resolveTrack(id: string): Promise<StoredTrack | null> {
 
 /** Refresh a whole tracklist. Anything that fails to resolve keeps its existing
  *  title rather than vanishing — a rename should never silently shorten
- *  someone's playlist. */
+ *  someone's playlist. The spread keeps the hook cue: it is ours, and a
+ *  refresh must not wipe it. */
 export async function refreshTracks(tracks: StoredTrack[]): Promise<StoredTrack[]> {
   const resolved = await Promise.all(tracks.map((track) => resolveTrack(track.v)));
-  return tracks.map((track, i) => resolved[i] ?? track);
+  return tracks.map((track, i) => ({ ...track, ...resolved[i] }));
 }

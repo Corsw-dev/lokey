@@ -1,103 +1,447 @@
 @import "tailwindcss";
 
-/* ─── Tokens ──────────────────────────────────────────────────────────────── */
+/* ─── Tokens ──────────────────────────────────────────────────────────────────
+   Lokey, NAUX-style: near-black, one lime accent, Anton and Inter. One theme,
+   dark only. Source of truth: DESIGN.md. The values between the TOKENS markers
+   must match the table in that file; scripts/check-contrast.py fails if they
+   differ, and re-verifies every contrast pair.                                */
+/* TOKENS:START */
 :root {
-  --floor:      #0C0A09;
-  --ink:        #F7F4EF;
-  --ink-muted:  rgba(247, 244, 239, 0.68);
-  --ink-faint:  rgba(247, 244, 239, 0.46);
-  --line:       rgba(247, 244, 239, 0.16);
-  --line-soft:  rgba(247, 244, 239, 0.08);
+  --ink: #070707;
+  --accent: #C8FF00;
+  --card: #0A0A0A;
+  --line: rgba(255,255,255,.16);
+  --line-soft: rgba(255,255,255,.10);
+  --text: #FFFFFF;
+  --text-2: rgba(255,255,255,.60);
+  --text-3: rgba(255,255,255,.50);
+  --accent-wash: rgba(200,255,0,.09);
+  --accent-glow: 0 0 24px rgba(200,255,0,.16);
+  --bar-off: rgba(255,255,255,.12);
+  --bar-on: rgba(255,255,255,.70);
+  --playhead-glow: 0 0 12px rgba(255,255,255,.90);
+}
+/* TOKENS:END */
+
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+
+  /* Display sizes (Anton). Page title 40 to 72px, set title 34 to 56px, card
+     name 20 to 24px, buttons 17 to 20px. */
+  --text-page: clamp(2.5rem, 5vw, 4.5rem);
+  --text-page--line-height: 1;
+  --text-set: clamp(2.125rem, 4vw, 3.5rem);
+  --text-set--line-height: 0.98;
+  --text-card-name: clamp(1.25rem, 1.6vw, 1.5rem);
+  --text-card-name--line-height: 1;
+  --text-btn: clamp(1.0625rem, 1.4vw, 1.25rem);
+  --text-btn--line-height: 1;
+  --text-time: 1.0625rem;
+  --text-time--line-height: 1;
+
+  /* 12 pills, buttons and tiles; 16 cards and rows; 20 the preview panel. */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-full: 9999px;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-serif: var(--font-display);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-anton), "Arial Narrow", Impact, sans-serif;
 
-  --color-floor:     var(--floor);
-  --color-ink:       var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-ink-faint: var(--ink-faint);
-  --color-line:      var(--line);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --color-card: var(--card);
+  --color-line: var(--line);
   --color-line-soft: var(--line-soft);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-accent-wash: var(--accent-wash);
+  --color-bar-off: var(--bar-off);
+  --color-bar-on: var(--bar-on);
+  --shadow-glow: var(--accent-glow);
+  --shadow-playhead: var(--playhead-glow);
 }
 
-/* ─── Backdrop ────────────────────────────────────────────────────────────────
-   Gradient base → video → scrim → grain. The base is what you see while the
-   video buffers and what you see instead of it under reduced motion, so the
-   page is never blank and never unreadable.                                   */
+/* ─── Base ────────────────────────────────────────────────────────────────── */
+/* No background on html: the body's propagates to the canvas, which is what
+   lets Forecast's fixed backdrop (z-index -10) show above it. */
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: 64px;
+}
+
+body {
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+/* One focus style everywhere: a 3px accent outline, 2px off the element. */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The skip link is the first thing a keyboard reaches. */
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 50;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.skip:focus {
+  top: 8px;
+}
+
+/* ─── Kit ─────────────────────────────────────────────────────────────────────
+   The classes the screens are built from. Names are a contract: see the plan's
+   Task 1.1 and DESIGN.md. Nothing here is page specific.                      */
+
+/* Page column: 1200px, 16px gutters on a phone, 32px from 640px. */
+@utility frame {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (min-width: 640px) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Anton, always uppercase. Sizes come from text-page, text-set, text-card-name,
+   text-btn and text-time. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* The accent overline above a title ("Now playing · 1 of 32"). */
+@utility kicker {
+  font-size: 0.75rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* The quiet Anton caption ("On air", "Setlist · 32 songs"). */
+@utility cap {
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Card: 2px edge at 16% white, 16px radius. Selected = accent edge, accent
+   wash and the glow. Current (a row in the setlist) = the same without the
+   glow. Dashed = the "Paste a link" card. */
+@utility card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  transition:
+    border-color 200ms var(--ease-standard),
+    background-color 200ms var(--ease-standard),
+    box-shadow 200ms var(--ease-standard);
+  &[data-selected="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    box-shadow: var(--accent-glow);
+  }
+  &[data-current="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+  }
+  &[data-dashed="true"] {
+    border-style: dashed;
+    background: transparent;
+  }
+}
+
+/* Pill: the button. Anton caps, 12px radius, 44px tall. Three looks:
+   pill-solid (accent fill), pill-outline (white edge), pill-accent (accent edge). */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-size: var(--text-btn);
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease-standard),
+    background-color 200ms var(--ease-standard),
+    border-color 200ms var(--ease-standard),
+    color 200ms var(--ease-standard);
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+@utility pill-solid {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in oklab, var(--accent) 88%, var(--text));
+  }
+}
+@utility pill-outline {
+  border-color: color-mix(in oklab, var(--text) 30%, transparent);
+  color: var(--text);
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--text-2);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--accent);
+  }
+}
+@utility pill-accent {
+  border-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  color: var(--accent);
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--accent-wash);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+  }
+}
+
+/* Text field: 44px, card fill, 2px edge, 12px radius, 16px text. */
+@utility input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5;
+  transition: border-color 200ms var(--ease-standard);
+  &::placeholder {
+    color: var(--text-3);
+  }
+  &:focus-visible {
+    border-color: var(--accent);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--text-2);
+  }
+}
+
+/* The switch track (42 x 24). Put data-on="true" on it when it is on. */
+@utility toggle {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border: 2px solid var(--line);
+  border-radius: 9999px;
+  background: var(--bar-off);
+  transition:
+    background-color 200ms var(--ease-standard),
+    border-color 200ms var(--ease-standard);
+  &::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: var(--text-2);
+    transition:
+      transform 200ms var(--ease-standard),
+      background-color 200ms var(--ease-standard);
+  }
+  &[data-on="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+  &[data-on="true"]::after {
+    transform: translateX(18px);
+    background: var(--ink);
+  }
+}
+
+/* Reduced motion: no press scale, no glow or colour transitions, no loops. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .pill:active {
+    transform: none !important;
+  }
+}
+
+/* ─── Per-stream sections ─────────────────────────────────────────────────────
+   Each stream adds CSS only between its own markers, so parallel branches never
+   touch the same lines of this file. */
+/* STREAM2:START */
+/* The faded cover behind the set's title: masked into the top-left corner. */
+.cover-wash {
+  -webkit-mask-image: radial-gradient(85% 90% at 0% 0%, black 0%, transparent 100%);
+  mask-image: radial-gradient(85% 90% at 0% 0%, black 0%, transparent 100%);
+}
+.cover-wash img {
+  animation: wash-in 0.8s var(--ease-out) both;
+}
+@keyframes wash-in {
+  from { opacity: 0; }
+  to { opacity: 0.2; }
+}
+/* STREAM2:END */
+
+/* STREAM3:START */
+/* The faded cover at the top of the preview panel, fading out downwards. */
+.preview-wash {
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
+  mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
+}
+/* A room card with a radio inside shows the focus ring on the card. */
+.card:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+/* STREAM3:END */
+
+/* STREAM4:START */
+/* Loading: a block that breathes once per 1.6s. The caller sets the radius. */
+.skeleton {
+  background: var(--line-soft);
+  animation: breathe 1.6s var(--ease-standard) infinite;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+/* Forecast's seek bar: a drawn track sits under the range input (Transport.tsx),
+   the input supplies the 44px hit area and the thumb. */
+input[type="range"].seek {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.seek::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+.seek::-moz-range-track {
+  height: 44px;
+  background: transparent;
+}
+.seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 15px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--text);
+}
+.seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--text);
+}
+.seek:focus-visible {
+  outline: none;
+}
+.seek:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.seek:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.seek:disabled {
+  cursor: not-allowed;
+}
+
+/* Forecast's footage is off under reduced motion; the gradient base stays. */
+@media (prefers-reduced-motion: reduce) {
+  .bg-video { display: none; }
+}
+/* STREAM4:END */
+
+/* ─── Scenery (Forecast only) ─────────────────────────────────────────────────
+   The weather footage is the product on /forecast, so it keeps a gradient base
+   (what you see while the video buffers, or when it is off) and a media fade.
+   These raw colours are the one sanctioned exception to "semantic tokens only".
+   Nothing else in the app uses Backdrop.                                      */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.art-in    { animation: fade-in 0.8s var(--ease-out) both; }
+
 .bg-base   { position: absolute; inset: 0; }
 .bg-video  { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; }
 .bg-scrim  { position: absolute; inset: 0; }
 
-.grain {
-  position: absolute;
-  inset: -50%;
-  opacity: 0.15;
-  background-image: url("/noise.svg");
-  mix-blend-mode: overlay;
-}
-
-/* Each room's colour identity, independent of whether its video has loaded. */
-[data-bg="room"]        .bg-base { background: radial-gradient(70% 60% at 30% 25%, #3A2418, transparent 70%), radial-gradient(60% 55% at 75% 70%, #1E2438, transparent 72%), #0C0A09; }
 [data-bg="downpour"]    .bg-base { background: radial-gradient(75% 60% at 45% 30%, #2C3A33, transparent 72%), #0F1412; }
 [data-bg="golden-hour"] .bg-base { background: radial-gradient(85% 70% at 50% 25%, #8A4326, transparent 74%), #1C0F0C; }
 [data-bg="fog"]         .bg-base { background: radial-gradient(60% 50% at 50% 62%, #6B4B32, transparent 70%), radial-gradient(85% 70% at 45% 35%, #2B3540, transparent 74%), #0D1116; }
 [data-bg="small-hours"] .bg-base { background: radial-gradient(50% 40% at 50% 75%, #7A5A2E, transparent 70%), radial-gradient(80% 65% at 55% 25%, #1F2440, transparent 74%), #08070E; }
-[data-bg="cover"]       .bg-base { background: radial-gradient(65% 55% at 35% 30%, #2A2320, transparent 70%), radial-gradient(60% 55% at 72% 68%, #1B2030, transparent 72%), #0C0A09; }
-
-/* Video off when the viewer asked for less motion — the base carries the page. */
-@media (prefers-reduced-motion: reduce) {
-  .bg-video { display: none; }
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-}
-
-/* ─── Motion ──────────────────────────────────────────────────────────────── */
-@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
-@keyframes riseIn  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
-
-.rise   { animation: riseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.art-in { animation: fadeIn 0.8s ease-out both; }
-
-html { font-feature-settings: 'ss01', 'cv11'; }
-
-body {
-  background: var(--floor);
-  color: var(--ink);
-  font-family: var(--font-geist-sans);
-  overflow-x: hidden;
-}
-
-/* Native range, restyled to a hairline. Beats importing a slider. */
-input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  cursor: pointer;
-}
-input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); }
-input[type="range"]::-moz-range-track            { height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); }
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  margin-top: -4px;
-  height: 11px;
-  width: 11px;
-  border-radius: 999px;
-  background: var(--ink);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
-input[type="range"]::-moz-range-thumb {
-  height: 11px;
-  width: 11px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--ink);
-}
-input[type="range"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }

@@ -12,6 +12,11 @@ export type Track = {
   /** Artist override. Channel names lose punctuation and spacing that the name
    *  actually has — "DAngeloVEVO" is not how anyone writes D'Angelo. */
   by?: string;
+  /** Hook cue, whole seconds. Play only start..end when hooks are on; either
+   *  may be absent (no start = 0, no end = to the end). Playlist tracks only —
+   *  the curated QUEUE carries none. */
+  start?: number;
+  end?: number;
 };
 
 /** One rotation, no rooms, no tabs. Sessions and sets lead — that is the point
@@ -64,3 +69,7 @@ export const QUEUE: Track[] = [
 
 /** Verified via https://open.spotify.com/oembed. */
 export const SPOTIFY = { id: "37i9dQZF1DX2UgsUIg75Vg", title: "Chilled R&B" };
+
+/** The built-in room: the QUEUE above, served at /room/slow-rnb. The picker and
+ *  the route share this, so the id is spelled once. */
+export const SLOW_RNB = { id: "slow-rnb", name: "Slow R&B" } as const;

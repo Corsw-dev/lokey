@@ -2,20 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { TITLE_MAX, TRACKS_MAX, type StoredTrack } from "@/lib/playlists";
+import { Check, CircleAlert, ChevronDown, X } from "lucide-react";
+import { plainError } from "./States";
+import { Switch } from "./Switch";
+import { IconButton } from "./IconButton";
+import { Pill } from "./Pill";
+import { TITLE_MAX, TRACKS_MAX, withCue, type StoredTrack } from "@/lib/playlists";
 import { tracksFromLink } from "@/lib/addTracks";
 import { useSavedPlaylists } from "@/lib/savedPlaylists";
-
-const label = "font-mono text-[10px] uppercase tracking-[0.2em]";
-const field =
-  "w-full rounded-lg border border-line bg-white/[0.04] px-3 py-2.5 text-sm text-ink placeholder:text-ink-faint focus:border-ink/40 focus:outline-none";
-const button = `${label} rounded-full px-4 py-2.5 transition-colors disabled:opacity-40`;
+import { HookEditor } from "./HookEditor";
 
 type Props = { code: string; title: string; tracks: StoredTrack[]; listed: boolean };
 
 /** Renders only for whoever holds the edit token for this playlist — which is
  *  to say, only in the browser that created it. Everyone else, including anyone
- *  with the share code, sees nothing at all.
+ *  with the share code, sees nothing at all. It sits below the set.
  *
  *  The token is sent in a header rather than the url: query strings leak into
  *  `Referer`, server logs and analytics, and a capability that leaks is a
@@ -55,7 +56,7 @@ export function PlaylistEditor({
       setTracks((t) => [...t, ...found.slice(0, room)]);
       setUrl("");
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Could not add that.");
+      setNote(plainError(e, "Could not add that."));
     } finally {
       setBusy(false);
     }
@@ -74,23 +75,25 @@ export function PlaylistEditor({
       setNote("Saved.");
       router.refresh();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Save failed.");
+      setNote(plainError(e, "Couldn't save that."));
     } finally {
       setBusy(false);
     }
   }
 
+  const isSaved = note === "Saved.";
+
   return (
-    <details className="mt-4 border-t border-line-soft pt-4">
-      <summary
-        className={`${label} cursor-pointer list-none text-ink-faint transition-colors hover:text-ink [&::-webkit-details-marker]:hidden`}
-      >
-        Edit · yours
+    <details className="group card p-4">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
+        <span className="cap">Edit · yours</span>
+        <ChevronDown size={18} strokeWidth={2} aria-hidden="true" className="text-fg-2 transition-transform group-open:rotate-180" />
       </summary>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-3 flex gap-2">
         <input
-          className={field}
+          className="input"
+          aria-label="Add a YouTube or Spotify link"
           placeholder="Add a YouTube or Spotify link"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
@@ -101,64 +104,55 @@ export function PlaylistEditor({
             }
           }}
         />
-        <button
-          type="button"
-          onClick={() => void add()}
-          disabled={busy || !url}
-          className={`${button} shrink-0 bg-ink text-floor hover:opacity-85`}
-        >
+        <Pill variant="outline" onClick={() => void add()} disabled={busy || !url} aria-busy={busy} className="shrink-0">
           Add
-        </button>
+        </Pill>
       </div>
 
       <input
-        className={`${field} mt-2`}
+        className="input mt-2"
+        aria-label="Playlist name"
         value={title}
         maxLength={TITLE_MAX}
         onChange={(e) => setTitle(e.target.value)}
       />
 
-      <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
-        <input
-          type="checkbox"
-          checked={listed}
-          onChange={(e) => setListed(e.target.checked)}
-          className="accent-current"
-        />
-        Show in Global
-      </label>
+      <Switch checked={listed} onChange={setListed} label="Show in Global" help="Anyone browsing Lokey can find it." />
 
-      <ol className="mt-4 border-t border-line-soft">
+      <ol className="mt-1">
         {tracks.map((t, i) => (
-          <li
-            key={`${t.v}-${i}`}
-            className="flex items-baseline gap-3 border-b border-line-soft py-2.5"
-          >
-            <span className={`${label} w-5 shrink-0 text-ink-faint`}>
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-sm text-ink-muted">{t.t}</span>
-            <button
-              type="button"
-              onClick={() => setTracks((list) => list.filter((_, j) => j !== i))}
-              className={`${label} shrink-0 text-ink-faint transition-colors hover:text-ink`}
-            >
-              Remove
-            </button>
+          <li key={`${t.v}-${i}`} className="flex flex-wrap items-center gap-3 border-t-2 border-line-soft py-1.5">
+            <span className="display w-6 shrink-0 text-right text-time text-fg-3">{String(i + 1).padStart(2, "0")}</span>
+            <span className="min-w-0 flex-1 truncate text-sm text-fg">{t.t}</span>
+            <IconButton label={`Remove ${t.t}`} onClick={() => setTracks((list) => list.filter((_, j) => j !== i))}>
+              <X size={18} strokeWidth={2} aria-hidden="true" />
+            </IconButton>
+            <HookEditor
+              track={t}
+              onChange={(cue) => setTracks((list) => list.map((x, j) => (j === i ? withCue(x, cue) : x)))}
+            />
           </li>
         ))}
       </ol>
 
-      <div className="mt-4 flex items-center justify-between gap-4">
-        <button
-          type="button"
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <Pill
+          variant="solid"
           onClick={() => void save()}
           disabled={busy || !dirty || tracks.length === 0 || !title.trim()}
-          className={`${button} bg-ink text-floor hover:opacity-85`}
+          aria-busy={busy}
         >
           Save changes
-        </button>
-        <span className={`${label} text-ink-faint`}>{note}</span>
+        </Pill>
+        <span role="status" aria-live="polite" className={`flex items-center gap-1.5 text-sm ${isSaved ? "text-accent" : "text-fg"}`}>
+          {note &&
+            (isSaved ? (
+              <Check size={16} strokeWidth={2.5} aria-hidden="true" />
+            ) : (
+              <CircleAlert size={16} strokeWidth={1.75} aria-hidden="true" />
+            ))}
+          {note}
+        </span>
       </div>
     </details>
   );

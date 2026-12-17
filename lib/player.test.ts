@@ -1,7 +1,19 @@
 // node --test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fmt, step, cleanTitle, cleanArtist, displayArtist, displayTitle } from "./player.ts";
+import {
+  fmt,
+  step,
+  cleanTitle,
+  cleanArtist,
+  displayArtist,
+  displayTitle,
+  hasCue,
+  playWindow,
+  activeCue,
+  parseClock,
+  fmtWindow,
+} from "./player.ts";
 
 test("fmt pads and survives garbage", () => {
   assert.equal(fmt(0), "0:00");
@@ -75,4 +87,80 @@ test("cleanArtist drops channel suffixes", () => {
   assert.equal(cleanArtist("SZAVEVO"), "SZA");
   assert.equal(cleanArtist("Daniel Caesar - Topic"), "Daniel Caesar");
   assert.equal(cleanArtist("Cleo Sol"), "Cleo Sol");
+});
+
+test("playWindow is the whole video when hooks are off or there is no cue", () => {
+  assert.deepEqual(playWindow({ start: 72, end: 112 }, false, 240), { start: 0, end: 240, cued: false });
+  assert.deepEqual(playWindow({}, true, 240), { start: 0, end: 240, cued: false });
+  // duration not known yet
+  assert.deepEqual(playWindow({}, true, 0), { start: 0, end: 0, cued: false });
+  assert.deepEqual(playWindow({}, true, NaN), { start: 0, end: 0, cued: false });
+});
+
+test("playWindow uses the cue and clamps it to the video", () => {
+  assert.deepEqual(playWindow({ start: 72, end: 112 }, true, 240), { start: 72, end: 112, cued: true });
+  // start only: plays to the end of the video
+  assert.deepEqual(playWindow({ start: 72 }, true, 240), { start: 72, end: 240, cued: true });
+  // end only: starts at the top
+  assert.deepEqual(playWindow({ end: 40 }, true, 240), { start: 0, end: 40, cued: true });
+  // end past the video is the end of the video
+  assert.deepEqual(playWindow({ start: 72, end: 999 }, true, 240), { start: 72, end: 240, cued: true });
+  // start past the video stays a second inside it
+  assert.deepEqual(playWindow({ start: 500 }, true, 240), { start: 239, end: 240, cued: true });
+  assert.deepEqual(playWindow({ start: 500, end: 600 }, true, 240), { start: 239, end: 240, cued: true });
+  // never negative, even on a one-second video
+  assert.deepEqual(playWindow({ start: 5 }, true, 1), { start: 0, end: 1, cued: true });
+});
+
+test("playWindow before the duration is known trusts the cue", () => {
+  assert.deepEqual(playWindow({ start: 72, end: 112 }, true, 0), { start: 72, end: 112, cued: true });
+  assert.deepEqual(playWindow({ end: 40 }, true, 0), { start: 0, end: 40, cued: true });
+  // open-ended: length unknown, so end stays 0 and callers read that as unknown
+  assert.deepEqual(playWindow({ start: 72 }, true, 0), { start: 72, end: 0, cued: true });
+});
+
+test("hasCue is true for either half", () => {
+  assert.equal(hasCue({}), false);
+  assert.equal(hasCue({ start: 0 }), true);
+  assert.equal(hasCue({ end: 30 }), true);
+});
+
+test("parseClock reads m:ss and plain seconds", () => {
+  assert.equal(parseClock("1:12"), 72);
+  assert.equal(parseClock("0:05"), 5);
+  assert.equal(parseClock("72"), 72);
+  assert.equal(parseClock("  1:12  "), 72);
+  assert.equal(parseClock("0"), 0);
+  // a long set: minutes just keep counting, and fmt prints them back the same way
+  assert.equal(parseClock("83:45"), 5025);
+  assert.equal(parseClock(fmt(5025)), 5025);
+});
+
+test("parseClock rejects junk", () => {
+  for (const bad of ["", " ", "abc", "1:2", "1:60", "1:72", "-5", "1.5", "1:12.5", "1:12:30", ":30", "1:", "1e3", "٣", "9".repeat(400)]) {
+    assert.equal(parseClock(bad), null, JSON.stringify(bad));
+  }
+});
+
+test("fmtWindow reads as a range", () => {
+  assert.equal(fmtWindow({ start: 72, end: 112 }), "1:12 to 1:52");
+  assert.equal(fmtWindow({ start: 72 }), "1:12 to end");
+  assert.equal(fmtWindow({ end: 112 }), "0:00 to 1:52");
+  assert.equal(fmtWindow({}), null);
+});
+
+test("activeCue is the playing window, tagged hand-set or auto", () => {
+  assert.deepEqual(activeCue({ start: 72, end: 112 }, true, 240, false), { start: 72, end: 112, auto: false });
+  assert.deepEqual(activeCue({ start: 37, end: 84 }, true, 240, true), { start: 37, end: 84, auto: true });
+  // clamped to the video, like the seek bar
+  assert.deepEqual(activeCue({ start: 72, end: 999 }, true, 240, false), { start: 72, end: 240, auto: false });
+  assert.deepEqual(activeCue({ end: 40 }, true, 240, false), { start: 0, end: 40, auto: false });
+});
+
+test("activeCue is null with hooks off, no cue, or an end that is not known yet", () => {
+  assert.equal(activeCue({ start: 72, end: 112 }, false, 240, false), null);
+  assert.equal(activeCue({}, true, 240, false), null);
+  assert.equal(activeCue({}, true, 240, true), null);
+  assert.equal(activeCue({ start: 72 }, true, 0, false), null, "open-ended cue before the duration loads");
+  assert.deepEqual(activeCue({ start: 72 }, true, 240, false), { start: 72, end: 240, auto: false });
 });

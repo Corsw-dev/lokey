@@ -1,18 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { GeistSans } from "geist/font/sans";
-import { GeistMono } from "geist/font/mono";
-import { Instrument_Serif } from "next/font/google";
+import { Anton, Inter } from "next/font/google";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { THEME } from "@/lib/theme";
 import "./globals.css";
 
-/** The wordmark voice. High-contrast serif against dark footage reads as a
- *  place with a name, where a grotesque just reads as an app. */
-const display = Instrument_Serif({
+// Anton is the display face (always set uppercase), Inter is everything else.
+// `display: swap` shows text at once in the fallback and swaps when the font
+// arrives. Both land on the <html> element as CSS variables that
+// `app/globals.css` reads (--font-anton, --font-inter).
+const anton = Anton({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-anton" });
+const inter = Inter({
+  weight: ["400", "500", "600"],
   subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-display",
   display: "swap",
+  variable: "--font-inter",
 });
 
 const title = "Lokey · Slow R&B, sessions & sets";
@@ -28,10 +29,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Lokey" },
 };
 
-/** Paints the browser and OS chrome to match the floor, so an installed window
- *  has no light seam above the video. */
+/** Paints the browser and OS chrome the colour of the page, so an installed
+ *  window has no seam above it. One theme, dark only. */
 export const viewport: Viewport = {
-  themeColor: "#0C0A09",
+  themeColor: THEME.ink,
   colorScheme: "dark",
 };
 
@@ -39,15 +40,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${GeistSans.variable} ${GeistMono.variable} ${display.variable} antialiased`}
-    >
+    <html lang="en" className={`${anton.variable} ${inter.variable} antialiased`}>
       <body>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[100] mix-blend-overlay opacity-[0.05] bg-[url('/noise.svg')]"
-        />
+        <a href="#main" className="skip">
+          Skip to content
+        </a>
         {children}
         <ServiceWorker />
       </body>
